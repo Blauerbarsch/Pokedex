@@ -43,6 +43,10 @@ public enum HotkeyAction
     /// <summary>Shiny-Jagd: Begegnung zählen.</summary>
     HuntPlus,
     HuntMinus,
+    /// <summary>Zurückspulen, solange gehalten (Game Boy, Color, Advance).</summary>
+    Rewind,
+    /// <summary>Bildschirmfoto speichern.</summary>
+    Screenshot,
 }
 
 public sealed class InputSettings
@@ -117,6 +121,8 @@ public sealed class InputSettings
         [HotkeyAction.NextStateSlot] = "F7",
         [HotkeyAction.HuntPlus] = "F8",
         [HotkeyAction.HuntMinus] = "F10",
+        [HotkeyAction.Rewind] = "Tab",
+        [HotkeyAction.Screenshot] = "F12",
     };
 
     public static readonly Dictionary<HotkeyAction, PadControl> DefaultHotkeyGamepad = new()
@@ -132,6 +138,8 @@ public sealed class InputSettings
         [HotkeyAction.NextStateSlot] = PadControl.None,
         [HotkeyAction.HuntPlus] = PadControl.None,
         [HotkeyAction.HuntMinus] = PadControl.None,
+        [HotkeyAction.Rewind] = PadControl.LeftTrigger, // LT/L2 ist nur bei N64 und GameCube eine Spieltaste, dort gibt es kein Zurückspulen
+        [HotkeyAction.Screenshot] = PadControl.None,
     };
 
     /// <summary>Ergänzt fehlende Einträge (z. B. nach einem Update) mit der Standardbelegung.</summary>
@@ -186,6 +194,8 @@ public sealed class InputSettings
         HotkeyAction.NextStateSlot => "Speicherplatz vor",
         HotkeyAction.HuntPlus => "Shiny-Jagd: +1 Begegnung",
         HotkeyAction.HuntMinus => "Shiny-Jagd: −1 Begegnung",
+        HotkeyAction.Rewind => "Zurückspulen (GB, GBC, GBA)",
+        HotkeyAction.Screenshot => "Bildschirmfoto",
         _ => action.ToString(),
     };
 
@@ -232,6 +242,7 @@ public sealed class InputSettings
         "Return" or "Enter" => "Enter",
         "Back" => "Rücktaste",
         "Space" => "Leertaste",
+        "Tab" => "Tabulator",
         "LeftShift" => "Shift links",
         "RightShift" => "Shift rechts",
         "LeftCtrl" => "Strg links",

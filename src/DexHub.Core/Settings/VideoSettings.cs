@@ -19,6 +19,21 @@ public enum OverlayEffect
     Scanlines,
     /// <summary>Feines Raster wie beim Display von Game Boy/GBA.</summary>
     LcdGrid,
+    /// <summary>Röhrenfernseher per Shader: Bildzeilen, Leuchten und Lochmaske.</summary>
+    Crt,
+}
+
+/// <summary>Wie Spielpixel vergrößert werden (typisches „Upscaling“ für 2D-Konsolen).</summary>
+public enum PixelFilter
+{
+    /// <summary>Scharfe Pixel wie im Original.</summary>
+    Sharp,
+    /// <summary>Weichgezeichnet.</summary>
+    Smooth,
+    /// <summary>Scharf, aber alle Pixel gleich groß, auch bei krummer Vergrößerung.</summary>
+    Even,
+    /// <summary>Kanten glätten (xBR).</summary>
+    Xbr,
 }
 
 /// <summary>Anordnung der beiden DS-Bildschirme.</summary>
@@ -37,7 +52,22 @@ public enum DsLayout
 /// <summary>Bild-Einstellungen für eine Konsole.</summary>
 public sealed class VideoSettings
 {
+    /// <summary>Weichzeichnen – aus älteren Versionen und für die Android-App.</summary>
     public bool Smooth { get; set; }
+
+    /// <summary>Gewählter Pixelfilter; null = noch nie gewählt, dann gilt <see cref="Smooth"/>.</summary>
+    public PixelFilter? Filter { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public PixelFilter ActiveFilter
+    {
+        get => Filter ?? (Smooth ? PixelFilter.Smooth : PixelFilter.Sharp);
+        set { Filter = value; Smooth = value == PixelFilter.Smooth; }
+    }
+
+    /// <summary>Innere Auflösung (3D-Konsolen, DS) als Vielfaches des Originals, 0 = Standard des Emulators.</summary>
+    public int InternalScale { get; set; }
+
     public ScalingMode Scaling { get; set; } = ScalingMode.Fit;
     public OverlayEffect Effect { get; set; } = OverlayEffect.None;
     public DsLayout DsLayout { get; set; } = DsLayout.TopBottom;
@@ -49,7 +79,14 @@ public sealed class VideoSettings
         ["Seitenverhältnis beibehalten", "Ganzzahlig (gleichmäßige Pixel)", "Fenster füllen (verzerrt)"];
 
     public static readonly string[] EffectLabels =
-        ["Kein Effekt", "Scanlines (Röhren-TV)", "LCD-Raster (Handheld-Display)"];
+        ["Kein Effekt", "Scanlines (Röhren-TV)", "LCD-Raster (Handheld-Display)", "Röhrenfernseher (CRT-Shader)"];
+
+    public static readonly string[] FilterLabels =
+        ["Scharfe Pixel (Original)", "Weichgezeichnet", "Scharf und gleichmäßig", "Kanten glätten (xBR-Upscaling)"];
+
+    public static readonly int[] InternalScales = [0, 1, 2, 3, 4, 6];
+    public static readonly string[] InternalScaleLabels =
+        ["Standard des Emulators", "1x (Original)", "2x", "3x", "4x", "6x"];
 
     public static readonly string[] DsLayoutLabels =
         ["Übereinander", "Nebeneinander", "Groß + klein", "Nur Hauptbildschirm", "Nur Touchscreen"];

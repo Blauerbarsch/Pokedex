@@ -54,9 +54,15 @@ internal static class Program
     }
 
     // Wird auch vom Avalonia-Designer in der IDE benutzt
-    public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<App>()
+    public static AppBuilder BuildAvaloniaApp()
+    {
+        var builder = AppBuilder.Configure<App>()
             .UsePlatformDetect()
             .WithInterFont()
             .LogToTrace();
+        // Zum Testen der Shader ohne Grafikkarte (Mesa llvmpipe) – Avalonia lehnt Software-OpenGL sonst ab
+        if (Environment.GetEnvironmentVariable("DEXHUB_SOFTWARE_GL") == "1")
+            builder.With(new X11PlatformOptions { GlxRendererBlacklist = [] });
+        return builder;
+    }
 }

@@ -42,6 +42,9 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
     /// <summary>Eigene Werte für Emulator-Optionen, werden vor dem Spielstart gesetzt.</summary>
     public Dictionary<string, string> CoreOptions { get; set; } = [];
 
+    /// <summary>Innere Auflösung der 3D-Konsolen als Vielfaches des Originals, 0 = Standard des Emulators.</summary>
+    public int InternalScale { get; set; }
+
     private readonly ConcurrentQueue<(string Key, string Value)> _optionChanges = new();
 
     /// <summary>Emulator-Option während des Spiels ändern (wird vor dem nächsten Bild übernommen).</summary>
@@ -86,6 +89,7 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
     {
         if (_thread is not null) return;
         if (InputProvider is not null) InputProvider.StickAsDpad = !HasAnalogStick;
+        Volatile.Write(ref _heartbeat, Stopwatch.GetTimestamp()); // auch Hänger beim Laden bemerken
         _thread = new Thread(RunLoop) { IsBackground = true, Name = "Emulator" };
         _thread.Start();
     }
@@ -135,7 +139,8 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
     }
 
     /// <summary>Das Spiel ist geladen und die Schleife läuft (oder sollte laufen).</summary>
-    public bool IsRunning => Volatile.Read(ref _heartbeat) != 0;
+    public bool IsLoaded => _loaded;
+    private volatile bool _loaded;
 
     /// <summary>Wie lange der Emulator schon kein Bild mehr fertig bekommen hat (Pause zählt nicht als Hänger).</summary>
     public TimeSpan Stalled => Volatile.Read(ref _heartbeat) is var beat and not 0 ? Stopwatch.GetElapsedTime(beat) : TimeSpan.Zero;
@@ -246,6 +251,7 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
             if (LibretroCore.Trace) Log("Trace: lade Core");
             _core = new LibretroCore(_corePath, this, AppSettings.SystemFolder, AppSettings.SavesFolder);
             if (LibretroCore.Trace) Log("Trace: Core geladen");
+            _core.InternalScale = InternalScale;
             foreach (var (key, value) in CoreOptions)
                 if (!key.StartsWith(PseudoOptionPrefix, StringComparison.Ordinal)) _core.OptionOverrides[key] = value;
 
@@ -277,6 +283,7 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
             StartBackups();
             Log($"Core {_core.LibraryName} {_core.LibraryVersion}, {fps:0.##} fps");
 
+            _loaded = true;
             while (!_stopRequested && !_core.ShutdownRequested)
             {
                 Volatile.Write(ref _heartbeat, Stopwatch.GetTimestamp());
@@ -299,6 +306,15 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
                 UpdateTouchCursor(pad, frameCounter);
                 HandlePadHotkeys(pad);
                 CheckQuitCombo();
+
+                if (Rewind(_rewindKey || pad.Has(HotkeyAction.Rewind)))
+                {
+                    nextFrame += ticksPerFrame;
+                    if (clock.ElapsedTicks - nextFrame > ticksPerFrame * 5) nextFrame = clock.ElapsedTicks;
+                    WaitUntil(clock, nextFrame);
+                    continue;
+                }
+                RememberForRewind(frameCounter);
 
                 if (LibretroCore.Trace && frameCounter < 3) Log($"Trace: Bild {frameCounter}");
                 _core.RunFrame();
@@ -338,6 +354,7 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
         catch (Exception ex)
         {
             Log("Spiel abgebrochen: " + ex);
+            Volatile.Write(ref _heartbeat, 0); // kein Hänger, sondern ein gemeldeter Fehler
             Failed?.Invoke(ex.Message);
         }
         finally
@@ -472,6 +489,91 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
             Log("Automatische Sicherung fehlgeschlagen: " + ex.Message);
             return false;
         }
+    }
+
+    // ---------- Zurückspulen ----------
+
+    /// <summary>Wie weit man zurückspulen kann. 0 = aus. Nur für Game Boy, Color und Advance (kleine, schnelle Zustände).</summary>
+    public int RewindSeconds { get; set; }
+
+    private const int RewindEveryFrames = 2; // ein Zustand je zwei Bilder: zurück geht es doppelt so schnell
+    private const long RewindMaxBytes = 128L << 20;
+    private volatile bool _rewindKey;
+    private RewindBuffer? _rewind;
+    private byte[] _rewindState = [];
+    private bool _rewinding;
+
+    /// <summary>Zustand der Zurückspul-Taste (Tastatur).</summary>
+    public void SetRewind(bool pressed) => _rewindKey = pressed;
+
+    /// <summary>Beim Linkkabel nicht: Das andere Spiel würde nicht mit zurückgehen.</summary>
+    private bool CanRewind => RewindSeconds > 0
+        && Game.Info.Platform is Platform.GameBoy or Platform.GameBoyColor or Platform.GameBoyAdvance
+        && !CoreOptions.Any(o => o.Key.Contains("link", StringComparison.OrdinalIgnoreCase) && o.Key.StartsWith("gambatte", StringComparison.Ordinal));
+
+    private void RememberForRewind(int frame)
+    {
+        if (frame % RewindEveryFrames != 0 || _core is null || RewindSeconds <= 0) return;
+        if (_rewind is null)
+        {
+            if (!CanRewind) { RewindSeconds = 0; return; }
+            _rewind = new RewindBuffer(RewindSeconds * 60 / RewindEveryFrames, RewindMaxBytes);
+        }
+        int size = _core.SaveStateInto(ref _rewindState);
+        if (size > 0) _rewind.Push(_rewindState.AsSpan(0, size));
+    }
+
+    /// <summary>Taste gehalten: einen Schritt zurück und dieses Bild zeigen. true = dieses Bild ist erledigt.</summary>
+    private bool Rewind(bool pressed)
+    {
+        if (!pressed || _rewind is null || _core is null)
+        {
+            if (_rewinding) Message?.Invoke("Weiter geht’s");
+            _rewinding = false;
+            return false;
+        }
+        if (!_rewinding) Message?.Invoke("◀◀ Zurückspulen");
+        _rewinding = true;
+
+        if (_rewind.StepBack() is not { } state) return true; // Anfang erreicht: Bild steht, bis losgelassen wird
+        _core.LoadState(state);
+        Volatile.Write(ref _effectiveButtons, 0);
+        _analog = default;
+        _core.RunFrame();
+        _audioCount = 0; // rückwärts kein Ton
+        return true;
+    }
+
+    // ---------- Bildschirmfoto ----------
+
+    private int _photoBusy;
+
+    /// <summary>Speichert das aktuelle Spielbild in Originalauflösung (im Hintergrund, darf von jedem Thread kommen).</summary>
+    public void TakeScreenshot()
+    {
+        uint[] pixels;
+        int width, height;
+        lock (_frameLock)
+        {
+            (width, height) = (_frontW, _frontH);
+            if (width == 0 || height == 0 || Interlocked.Exchange(ref _photoBusy, 1) != 0) return;
+            pixels = _front.AsSpan(0, width * height).ToArray();
+        }
+        var folder = Screenshots.FolderFor(AppSettings.ActiveProfile, Game.RomPath);
+        var time = DateTime.Now;
+        Task.Run(() =>
+        {
+            try
+            {
+                Screenshots.Write(folder, pixels, width, height, time);
+                Message?.Invoke("Bildschirmfoto gespeichert (Rechtsklick auf das Spiel: Fotos)");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Message?.Invoke("Bildschirmfoto fehlgeschlagen: " + ex.Message);
+            }
+            finally { Volatile.Write(ref _photoBusy, 0); }
+        });
     }
 
     // ---------- Diagnose ----------
@@ -878,6 +980,7 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
         _previousPadHotkeys = pad.Hotkeys;
         if ((newlyPressed & (1 << (int)HotkeyAction.SaveState)) != 0) RequestSaveState();
         if ((newlyPressed & (1 << (int)HotkeyAction.LoadState)) != 0) RequestLoadState();
+        if ((newlyPressed & (1 << (int)HotkeyAction.Screenshot)) != 0) TakeScreenshot();
 
         foreach (var action in new[] { HotkeyAction.NextDsLayout, HotkeyAction.SwapDsScreens, HotkeyAction.NextEffect,
                                        HotkeyAction.PreviousStateSlot, HotkeyAction.NextStateSlot,

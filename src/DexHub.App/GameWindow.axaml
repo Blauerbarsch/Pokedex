@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:DexHub.App"
+        xmlns:video="using:DexHub.App.Video"
         x:Class="DexHub.App.GameWindow"
         Title="DexHub"
         Width="800" Height="640"
@@ -17,6 +18,9 @@
       <Image x:Name="ScreenA" Stretch="Fill" />
       <Image x:Name="ScreenB" Stretch="Fill" IsVisible="False" />
     </Canvas>
+
+    <!-- Dasselbe Bild mit Shader (Upscaling, Röhrenfernseher) -->
+    <video:ShaderScreens x:Name="Shaders" IsVisible="False" IsHitTestVisible="False" ClipToBounds="True" />
 
     <!-- Scanlines / LCD-Raster -->
     <local:EffectOverlay x:Name="Effects" IsHitTestVisible="False" />

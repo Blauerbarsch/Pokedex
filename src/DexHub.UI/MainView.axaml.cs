@@ -349,8 +349,11 @@ public partial class MainView : UserControl
         }
         var backups = new MenuItem { Header = "🕒 Sicherungen…" };
         backups.Click += async (_, _) => await ShowBackupsAsync(game);
+        var photos = new MenuItem { Header = "📷 Fotos…" };
+        photos.Click += async (_, _) => await ShowPhotosAsync(game);
         menu.Add(new Separator());
         menu.Add(backups);
+        if (!Host.IsMobile) menu.Add(photos);
         menu.Add(info);
         tile.ContextMenu = new ContextMenu { ItemsSource = menu };
 
@@ -1668,9 +1671,26 @@ public partial class MainView : UserControl
             var video = _settings.VideoFor(platform);
             var content = new StackPanel { Spacing = 10 };
 
-            var smooth = new CheckBox { Content = "Weichzeichnen (aus = scharfe Pixel wie im Original)", IsChecked = video.Smooth };
-            smooth.IsCheckedChanged += (_, _) => { video.Smooth = smooth.IsChecked == true; SaveAndApply(); };
-            content.Children.Add(LabeledRow("Pixel", smooth));
+            if (Host.IsMobile)
+            {
+                var smooth = new CheckBox { Content = "Weichzeichnen (aus = scharfe Pixel wie im Original)", IsChecked = video.Smooth };
+                smooth.IsCheckedChanged += (_, _) => { video.Smooth = smooth.IsChecked == true; SaveAndApply(); };
+                content.Children.Add(LabeledRow("Pixel", smooth));
+            }
+            else
+            {
+                content.Children.Add(LabeledRow("Upscaling",
+                    Choice(VideoSettings.FilterLabels, (int)video.ActiveFilter, i => video.ActiveFilter = (PixelFilter)i)));
+                if (InternalResolution.Supports(CoreCatalog.Cores[platform]))
+                    content.Children.Add(LabeledRow("Innere Auflösung (ab dem nächsten Start)",
+                        Choice(VideoSettings.InternalScaleLabels, Math.Max(0, Array.IndexOf(VideoSettings.InternalScales, video.InternalScale)), i =>
+                        {
+                            video.InternalScale = VideoSettings.InternalScales[i];
+                            // Sonst ginge ein früher von Hand gesetzter Wert vor
+                            if (_settings.CoreOptions.TryGetValue(CoreCatalog.Cores[platform], out var own))
+                                foreach (var key in InternalResolution.Keys) own.Remove(key);
+                        })));
+            }
 
             content.Children.Add(LabeledRow("Skalierung",
                 Choice(VideoSettings.ScalingLabels, (int)video.Scaling, i => video.Scaling = (ScalingMode)i)));
@@ -1706,8 +1726,8 @@ public partial class MainView : UserControl
 
         VideoPanel.Children.Add(new TextBlock
         {
-            Text = "Hinweis: N64, GameCube/Wii und 3DS rechnen mit der Grafikkarte. Deren interne Auflösung stellst du " +
-                   "unter „Erweiterte Optionen“ der jeweiligen Konsole ein.",
+            Text = "Hinweis: N64, GameCube/Wii und 3DS rechnen mit der Grafikkarte. Eine höhere innere Auflösung macht deren Bild " +
+                   "schärfer, kostet aber Leistung. Beim DS schaltet sie auf die Grafikkarte um. Das xBR-Upscaling ist für 2D-Spiele gedacht.",
             TextWrapping = TextWrapping.Wrap,
             Opacity = 0.6,
         });

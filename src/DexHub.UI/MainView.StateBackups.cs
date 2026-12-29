@@ -74,11 +74,67 @@ public partial class MainView
         : time.Date == DateTime.Today.AddDays(-1) ? $"Gestern {time:HH:mm}"
         : $"{time:dd.MM.yyyy HH:mm}";
 
+    // ---------- Bildschirmfotos ----------
+
+    private const string PhotoDelete = "löschen", PhotoFolder = "ordner", PhotoBack = "zurück";
+
+    private async Task ShowPhotosAsync(GameEntry game)
+    {
+        var folder = Screenshots.FolderFor(_settings.CurrentProfile, game.RomPath);
+        while (true)
+        {
+            var photos = Screenshots.List(folder);
+            if (photos.Count == 0)
+            {
+                await ShowMessageAsync("Fotos", $"Für {game.Title} gibt es noch keine. Im Spiel macht F12 ein Foto (änderbar im Tab Steuerung).");
+                return;
+            }
+
+            var clicked = new TaskCompletionSource<string>();
+            var tiles = new WrapPanel();
+            foreach (var photo in photos)
+            {
+                var content = new StackPanel { Spacing = 6, Width = 150 };
+                content.Children.Add(new Border
+                {
+                    Height = 150, CornerRadius = new CornerRadius(6), ClipToBounds = true, Background = Brushes.Black,
+                    Child = new Image { Source = LoadPhoto(photo, 300), Stretch = Stretch.Uniform },
+                });
+                content.Children.Add(new TextBlock { Text = BackupTimeText(Screenshots.TimeOf(photo)), HorizontalAlignment = HorizontalAlignment.Center });
+                var tile = new Button { Content = content, Margin = new Thickness(4), Padding = new Thickness(8) };
+                tile.Click += (_, _) => clicked.TrySetResult(photo);
+                tiles.Children.Add(tile);
+            }
+
+            var choice = await ShowDialogAsync($"Fotos: {game.Title}", new ScrollViewer { MaxHeight = 460, Content = tiles },
+                [("Ordner öffnen", PhotoFolder, false), ("Schließen", "", true)], "", closeWith: clicked.Task);
+            if (choice == PhotoFolder) OpenFolder(folder);
+            if (choice is "" or PhotoFolder) return;
+
+            var large = new Image { Source = LoadPhoto(choice, null), Stretch = Stretch.Uniform, MaxHeight = 480, MinHeight = 320 };
+            RenderOptions.SetBitmapInterpolationMode(large, BitmapInterpolationMode.None);
+            var action = await ShowDialogAsync(BackupTimeText(Screenshots.TimeOf(choice)), large,
+                [("Löschen", PhotoDelete, false), ("Zurück", PhotoBack, true)], PhotoBack);
+            if (action == PhotoDelete && await ConfirmAsync("Foto löschen", "Dieses Foto endgültig löschen?")) File.Delete(choice);
+        }
+    }
+
+    /// <summary>Beschädigte Dateien sollen die Galerie nicht verhindern.</summary>
+    private static Bitmap? LoadPhoto(string path, int? width)
+    {
+        try
+        {
+            using var file = File.OpenRead(path);
+            return width is { } w ? Bitmap.DecodeToWidth(file, w, BitmapInterpolationMode.MediumQuality) : new Bitmap(file);
+        }
+        catch (Exception) { return null; }
+    }
+
     private async Task ReportCrashAsync(GameEntry game, string profile)
     {
         var newest = StateBackups.List(StateBackups.FolderFor(profile, game.RomPath)).FirstOrDefault();
         var text = $"{game.Title} ({profile}) wurde unerwartet beendet.\n\n" +
-                   (newest is null ? "" : $"Die letzte automatische Sicherung ist von {BackupTimeText(newest.Time)}. ") +
+                   (newest is null ? "" : $"Letzte automatische Sicherung: {BackupTimeText(newest.Time)} Uhr. ") +
                    "Stürzt es gleich beim Start wieder ab, hilft oft ein Start ohne Fortsetzen.";
         var choice = await ShowDialogAsync("Spiel abgestürzt", DialogText(text),
             [("Schließen", 0, false), ("Ohne Fortsetzen starten", 1, false), ("Nochmal starten", 2, true)], 0);

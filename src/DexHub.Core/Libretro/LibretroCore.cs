@@ -75,6 +75,9 @@ public sealed unsafe class LibretroCore : IDisposable
     /// <summary>Optionen, die wir abweichend vom Standard setzen wollen (vor LoadGame füllen).</summary>
     public Dictionary<string, string> OptionOverrides { get; } = [];
 
+    /// <summary>Innere Auflösung (vor LoadGame setzen), 0 = Standard des Cores. Eigene Werte in OptionOverrides gehen vor.</summary>
+    public int InternalScale { get; set; }
+
     private readonly List<CoreOptionDefinition> _optionDefinitions = [];
 
     /// <summary>Alle Optionen, die der Core angemeldet hat.</summary>
@@ -607,7 +610,7 @@ public sealed unsafe class LibretroCore : IDisposable
             var options = semicolon >= 0 ? desc[(semicolon + 1)..] : desc;
             var values = options.Split('|').Select(o => o.Trim()).Where(o => o.Length > 0).ToArray();
             var defaultValue = values.Length > 0 ? values[0] : "";
-            _variables[key] = OptionOverrides.GetValueOrDefault(key, defaultValue);
+            _variables[key] = OptionOverrides.GetValueOrDefault(key, InternalResolution.Choose(key, values, InternalScale) ?? defaultValue);
 
             var description = semicolon >= 0 ? desc[..semicolon].Trim() : key;
             _optionDefinitions.RemoveAll(d => d.Key == key);

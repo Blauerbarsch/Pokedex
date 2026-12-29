@@ -1,0 +1,65 @@
+using System.Text.Json;
+using DexHub.Core.Emulation;
+using DexHub.Core.Libretro;
+using DexHub.Core.Settings;
+using Xunit;
+
+namespace DexHub.Core.Tests;
+
+public sealed class PictureAndRewindTests
+{
+    [Fact]
+    public void ZurueckspulenLiefertJedenZustandGenauWieder()
+    {
+        var random = new Random(1);
+        var state = new byte[1000]; // absichtlich kein Vielfaches der Blockgröße
+        var all = new List<byte[]>();
+        var buffer = new RewindBuffer(50, 1 << 20);
+        for (int i = 0; i < 80; i++)
+        {
+            for (int n = 0; n < 5; n++) state[random.Next(state.Length)] = (byte)random.Next(256);
+            state[^1] = (byte)i;
+            all.Add(state.ToArray());
+            buffer.Push(state);
+        }
+        Assert.Equal(50, buffer.Count);
+        for (int i = 78; i >= 30; i--) Assert.Equal(all[i], buffer.StepBack());
+        Assert.Null(buffer.StepBack());
+
+        buffer.Push(all[0]); // danach geht es normal weiter
+        Assert.Equal(all[30], buffer.StepBack());
+    }
+
+    [Fact]
+    public void ZurueckspulenHaeltDieSpeichergrenzeEin()
+    {
+        var buffer = new RewindBuffer(1000, 50_000);
+        for (int i = 0; i < 100; i++) buffer.Push(Enumerable.Repeat((byte)i, 6400).ToArray());
+        Assert.InRange(buffer.Bytes, 1, 50_000);
+        Assert.True(buffer.Count > 1);
+        buffer.Push(new byte[10]); // andere Größe: von vorn
+        Assert.Equal(1, buffer.Count);
+    }
+
+    [Theory]
+    [InlineData("mupen64plus-43screensize", "320x240|640x480|960x720|1280x960", 3, "960x720")]
+    [InlineData("dolphin_efb_scale", "x1 (640 x 528)|x2 (1280 x 1056)|x3 (1920 x 1584)", 2, "x2 (1280 x 1056)")]
+    [InlineData("citra_resolution_factor", "1x (Native)|2x|3x|4x", 6, "4x")]
+    [InlineData("melonds_render_mode", "software|opengl", 2, "opengl")]
+    [InlineData("melonds_render_mode", "software|opengl", 1, null)]
+    [InlineData("melonds_opengl_resolution", "1|2|3|4", 0, null)]
+    [InlineData("citra_layout", "1|2", 2, null)]
+    public void InnereAufloesungWaehltAngebotenenWert(string key, string values, int scale, string? expected) =>
+        Assert.Equal(expected, InternalResolution.Choose(key, values.Split('|'), scale));
+
+    [Fact]
+    public void AltesWeichzeichnenBleibtErhalten()
+    {
+        var old = JsonSerializer.Deserialize<VideoSettings>("""{"Smooth":true}""")!;
+        Assert.Equal(PixelFilter.Smooth, old.ActiveFilter);
+        old.ActiveFilter = PixelFilter.Xbr;
+        var again = JsonSerializer.Deserialize<VideoSettings>(JsonSerializer.Serialize(old))!;
+        Assert.Equal(PixelFilter.Xbr, again.ActiveFilter);
+        Assert.False(again.Smooth);
+    }
+}
