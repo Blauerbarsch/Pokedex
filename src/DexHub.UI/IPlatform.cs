@@ -23,6 +23,9 @@ public interface IPlatform
     /// <summary>Ein Spiel wurde beendet (Spielstände neu einlesen).</summary>
     event Action<GameEntry, string>? GameExited;
 
+    /// <summary>Ein Spiel ist abgestürzt (zusätzlich zu GameExited).</summary>
+    event Action<GameEntry, string>? GameCrashed { add { } remove { } }
+
     IGamepadInfo Gamepad { get; }
 
     /// <summary>Ordner im Dateimanager öffnen (Android: nicht möglich -> false).</summary>

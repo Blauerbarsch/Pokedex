@@ -22,6 +22,10 @@ public sealed class DesktopPlatform : IPlatform
     public bool IsMobile => false;
 
     public event Action<GameEntry, string>? GameExited;
+    public event Action<GameEntry, string>? GameCrashed;
+
+    /// <summary>Damit bittet ein Spiel-Prozess darum, ohne Fortsetzen neu gestartet zu werden (nach einem Hänger).</summary>
+    public const int RestartFreshExitCode = 75;
 
     public Task<string?> LaunchAsync(GameEntry game, string profile, bool resume, Dictionary<string, string>? options, bool fullscreen)
     {
@@ -34,10 +38,20 @@ public sealed class DesktopPlatform : IPlatform
         process.Exited += (_, _) =>
         {
             lock (_running) _running.Remove(running);
-            Dispatcher.UIThread.Post(() => GameExited?.Invoke(game, profile));
+            int code = process.ExitCode;
+            Dispatcher.UIThread.Post(() =>
+            {
+                GameExited?.Invoke(game, profile);
+                if (code == RestartFreshExitCode) _ = LaunchAsync(game, profile, resume: false, WithoutBackup(options), fullscreen);
+                // 130/143: von außen beendet (Strg+C, Abmelden), kein Absturz
+                else if (code is not (0 or 130 or 143)) GameCrashed?.Invoke(game, profile);
+            });
         };
         return Task.FromResult<string?>(null);
     }
+
+    private static Dictionary<string, string>? WithoutBackup(Dictionary<string, string>? options) =>
+        options?.Where(o => o.Key != DexHub.Core.Emulation.EmulatorSession.LoadBackup).ToDictionary();
 
     public bool IsRunning(GameEntry game, string profile)
     {

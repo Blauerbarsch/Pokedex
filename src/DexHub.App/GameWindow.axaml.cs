@@ -107,6 +107,15 @@ public partial class GameWindow : Window
         playTimer.Tick += (_, _) => FlushPlayTime(playClock);
         Opened += (_, _) => playTimer.Start();
 
+        var stallTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        stallTimer.Tick += (_, _) => CheckStalled();
+        Opened += (_, _) => stallTimer.Start();
+        Closed += (_, _) => stallTimer.Stop();
+
+        // Für Tests: DEXHUB_CLOSE_AFTER=Sekunden schließt das Fenster wie ein Klick auf das X
+        if (int.TryParse(Environment.GetEnvironmentVariable("DEXHUB_CLOSE_AFTER"), out var closeAfter))
+            Opened += (_, _) => DispatcherTimer.RunOnce(Close, TimeSpan.FromSeconds(closeAfter));
+
         Closing += (_, _) => SaveWindowPlacement();
 
         Closed += (_, _) =>
@@ -117,6 +126,38 @@ public partial class GameWindow : Window
             _session.Dispose(); // hält den Emulator an und speichert den Spielstand
         };
     }
+
+    // ---------- Hänger erkennen ----------
+
+    private TimeSpan _stallLimit = TimeSpan.Zero;
+
+    /// <summary>Kommt lange kein Bild mehr, sagen, was los ist – statt nur schwarz zu bleiben.</summary>
+    private void CheckStalled()
+    {
+        // 3D-Konsolen übersetzen beim ersten Mal Shader, das darf länger dauern
+        if (_stallLimit == TimeSpan.Zero) _stallLimit = TimeSpan.FromSeconds(_session.HasAnalogStick ? 20 : 8);
+
+        bool stalled = _session.Stalled > _stallLimit;
+        if (stalled == StallPanel.IsVisible) return;
+        StallPanel.IsVisible = stalled;
+        if (!stalled) return;
+
+        bool started = _session.FrameSize.Width > 0;
+        Console.WriteLine($"[DexHub] Hänger: seit {_session.Stalled.TotalSeconds:0} s kein Bild ({(started ? "mitten im Spiel" : "beim Start")})");
+        StallTitle.Text = started ? "Der Emulator hängt" : "Das Spiel startet nicht";
+        StallText.Text = $"{_session.Game.Title} liefert seit {_session.Stalled.TotalSeconds:0} Sekunden kein Bild mehr. " +
+            "Ohne Fortsetzen startet das Spiel wie nach dem Einschalten und lädt deinen letzten Spielstand aus dem Spiel.";
+    }
+
+    private void OnKeepWaitingClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        StallPanel.IsVisible = false;
+        _stallLimit = _session.Stalled + TimeSpan.FromSeconds(20);
+    }
+
+    // Der Emulator-Thread hängt im Core und lässt sich nicht anhalten: Prozess direkt beenden
+    private void OnRestartFreshClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Environment.Exit(DesktopPlatform.RestartFreshExitCode);
+    private void OnQuitStalledClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Environment.Exit(0);
 
     private VideoSettings Video => _settings.VideoFor(_platform);
 

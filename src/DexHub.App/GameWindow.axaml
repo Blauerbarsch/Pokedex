@@ -35,6 +35,21 @@
       <TextBlock x:Name="HuntText" Foreground="#FFD54F" FontWeight="SemiBold" FontSize="16" />
     </Border>
 
+    <!-- Emulator reagiert nicht mehr -->
+    <Border x:Name="StallPanel" IsVisible="False" MaxWidth="460" Margin="20" Padding="22" CornerRadius="14"
+            Background="#F51A1D23" BorderBrush="#DC0A2D" BorderThickness="1"
+            HorizontalAlignment="Center" VerticalAlignment="Center">
+      <StackPanel Spacing="14">
+        <TextBlock x:Name="StallTitle" FontSize="18" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap" />
+        <TextBlock x:Name="StallText" Foreground="#C9CFDA" TextWrapping="Wrap" />
+        <WrapPanel>
+          <Button Content="Ohne Fortsetzen neu starten" Margin="0,0,8,8" Click="OnRestartFreshClick" />
+          <Button Content="Weiter warten" Margin="0,0,8,8" Click="OnKeepWaitingClick" />
+          <Button Content="Beenden" Margin="0,0,8,8" Click="OnQuitStalledClick" />
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+
     <Border x:Name="OsdBorder" IsVisible="False"
             VerticalAlignment="Bottom" HorizontalAlignment="Left"
             Margin="12" Padding="12,7" CornerRadius="10" Background="#E01A1D23"

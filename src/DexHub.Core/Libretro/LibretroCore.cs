@@ -281,17 +281,41 @@ public sealed unsafe class LibretroCore : IDisposable
         return false;
     }
 
+    /// <summary>
+    /// Dolphin wartet in retro_serialize_size auf seinen CPU-Thread – im Einzelkern-Modus ist das der aufrufende
+    /// Thread selbst, das Spiel bleibt für immer stehen. Der Abzug selbst hat das Problem nicht. Deshalb dort
+    /// nicht fragen, sondern großzügig Platz anbieten (Wii: 88 MB Arbeitsspeicher plus Grafikdaten).
+    /// </summary>
+    private const int DolphinStateSize = 256 * 1024 * 1024;
+    private bool IsDolphin => Path.GetFileName(_corePath).StartsWith("dolphin", StringComparison.Ordinal);
+
     public byte[]? SaveState()
     {
-        var size = (int)_serializeSize();
-        if (size <= 0) return null;
-        var buffer = new byte[size];
-        fixed (byte* p = buffer)
-            return _serialize((IntPtr)p, (nuint)size) ? buffer : null;
+        byte[] buffer = [];
+        int size = SaveStateInto(ref buffer);
+        return size == 0 ? null : buffer.AsSpan(0, UsedLength(buffer.AsSpan(0, size))).ToArray();
     }
+
+    /// <summary>
+    /// Wie SaveState, aber in einen wiederverwendeten Puffer – ohne neuen Speicher, damit es beim Spielen nicht ruckelt.
+    /// </summary>
+    /// <returns>Größe des Zustands, 0 = nicht möglich.</returns>
+    public int SaveStateInto(ref byte[] buffer)
+    {
+        int size = IsDolphin ? DolphinStateSize : (int)_serializeSize();
+        if (size <= 0) return 0;
+        if (buffer.Length < size) buffer = GC.AllocateArray<byte>(size + (IsDolphin ? 0 : size / 8), pinned: true);
+        fixed (byte* p = buffer)
+            return _serialize((IntPtr)p, (nuint)size) ? size : 0;
+    }
+
+    /// <summary>Dolphin füllt den angebotenen Platz nicht aus: die Nullen am Ende weglassen. LoadState ergänzt sie wieder.</summary>
+    public int UsedLength(ReadOnlySpan<byte> state) =>
+        IsDolphin ? state.LastIndexOfAnyExcept((byte)0) + 1 : state.Length;
 
     public bool LoadState(byte[] state)
     {
+        if (IsDolphin && state.Length < DolphinStateSize) Array.Resize(ref state, DolphinStateSize);
         fixed (byte* p = state)
             return _unserialize((IntPtr)p, (nuint)state.Length);
     }
@@ -415,7 +439,7 @@ public sealed unsafe class LibretroCore : IDisposable
     /// Rückgabe false = "kenne ich nicht / kann ich nicht". Das ist für unbekannte Befehle in Ordnung.
     /// </summary>
     /// <summary>Ausführliches Protokoll aller Aufrufe (zur Fehlersuche, z. B. im automatischen Android-Test).</summary>
-    public static bool Trace { get; set; }
+    public static bool Trace { get; set; } = Environment.GetEnvironmentVariable("DEXHUB_TRACE") == "1";
 
     private bool OnEnvironment(uint cmd, IntPtr data)
     {
@@ -519,6 +543,10 @@ public sealed unsafe class LibretroCore : IDisposable
                 case Retro.EnvSetMessage:
                     // struct retro_message { const char* msg; unsigned frames; }
                     if (Marshal.PtrToStringUTF8(*(IntPtr*)data) is { } msg) _host.OnCoreMessage(msg);
+                    return true;
+
+                case Retro.EnvGetLogInterface:
+                    *(IntPtr*)data = CoreLog.Callback;
                     return true;
 
                 case Retro.EnvGetGameInfoExt:

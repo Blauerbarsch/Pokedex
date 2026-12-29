@@ -83,6 +83,7 @@ public partial class MainView : UserControl
             RebuildDex();
             SetStatus($"{game.Title} ({profile}) beendet.");
         });
+        Host.GameCrashed += async (game, profile) => await ReportCrashAsync(game, profile);
         SizeChanged += (_, _) => UpdateCompactLayout();
 
         if (Host.StartInBigPicture)
@@ -346,7 +347,10 @@ public partial class MainView : UserControl
             menu.Add(new Separator());
             menu.Add(pak);
         }
+        var backups = new MenuItem { Header = "🕒 Sicherungen…" };
+        backups.Click += async (_, _) => await ShowBackupsAsync(game);
         menu.Add(new Separator());
+        menu.Add(backups);
         menu.Add(info);
         tile.ContextMenu = new ContextMenu { ItemsSource = menu };
 

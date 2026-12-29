@@ -99,6 +99,7 @@ public static class TradeService
 
     internal static void RemoveAutoState(TradeSide side)
     {
+        Emulation.StateBackups.ClearRunning(Emulation.StateBackups.FolderFor(side.Profile, side.Game.RomPath));
         var state = Path.Combine(AppSettings.StatesFolderFor(side.Profile),
             Path.GetFileNameWithoutExtension(side.Game.RomPath) + ".auto.state");
         if (!File.Exists(state)) return;

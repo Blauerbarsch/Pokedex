@@ -43,6 +43,11 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // Beim Schließen bricht Avalonia seine D-Bus-Verbindung ab, und deren Meldung kommt nach dem Ende des
+        // UI-Threads an. Unbehandelt würde sie den Prozess beenden, bevor das Spiel fertig gesichert ist.
+        System.Runtime.ExceptionServices.ExceptionHandling.SetUnhandledExceptionHandler(ex =>
+            ex is TaskCanceledException && ex.StackTrace?.Contains("Tmds.DBus", StringComparison.Ordinal) == true);
+
         Play = PlayRequest.Parse(args);
         StartInBigPicture = args.Contains("--bigpicture");
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);

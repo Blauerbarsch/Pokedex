@@ -50,6 +50,7 @@ internal static class Retro
     public const uint EnvGetVariableUpdate = 17;
     public const uint EnvSetSupportNoGame = 18;
     public const uint EnvGetLibretroPath = 19;
+    public const uint EnvGetLogInterface = 27;
     public const uint EnvGetCoreAssetsDirectory = 30;
     public const uint EnvGetSaveDirectory = 31;
     public const uint EnvSetSystemAvInfo = 32;
