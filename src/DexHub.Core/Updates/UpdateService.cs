@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO.Compression;
+using System.Net;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.Json;
@@ -58,9 +59,12 @@ public static class UpdateService
         IsDevelopmentBuild ? "Entwicklerversion" : CurrentCommit is { } c ? $"Build {c[..7]}" : "unbekannt";
 
     /// <summary>Gibt die neueste Release zurück, wenn sie neuer ist als dieses Programm; sonst null.</summary>
-    public static async Task<UpdateInfo?> CheckAsync(CancellationToken ct = default)
+    public static Task<UpdateInfo?> CheckAsync(CancellationToken ct = default) => CheckAsync(Http, CurrentCommit, ct);
+
+    /// <param name="installed">Commit des laufenden Programms, null = unbekannt.</param>
+    public static async Task<UpdateInfo?> CheckAsync(HttpClient http, string? installed, CancellationToken ct = default)
     {
-        using var releases = JsonDocument.Parse(await Http.GetStringAsync($"https://api.github.com/repos/{Repository}/releases", ct));
+        using var releases = JsonDocument.Parse(await http.GetStringAsync($"https://api.github.com/repos/{Repository}/releases", ct));
 
         foreach (var release in releases.RootElement.EnumerateArray())
         {
@@ -80,23 +84,30 @@ public static class UpdateService
             var name = release.GetProperty("name").GetString() is { Length: > 0 } n ? n : tag;
 
             // Welcher Commit steckt in der Release, und ist er neuer als unserer?
-            var (releaseSha, releaseDate) = await CommitAsync(tag, ct);
-            if (CurrentCommit is { } current)
+            var (releaseSha, releaseDate) = await CommitAsync(http, tag, ct);
+            if (installed is { } current)
             {
                 if (releaseSha.StartsWith(current, StringComparison.OrdinalIgnoreCase) ||
                     current.StartsWith(releaseSha, StringComparison.OrdinalIgnoreCase))
                     return null; // schon aktuell
-                var (_, currentDate) = await CommitAsync(current, ct);
-                if (currentDate >= releaseDate) return null;
+                try
+                {
+                    var (_, currentDate) = await CommitAsync(http, current, ct);
+                    if (currentDate >= releaseDate) return null;
+                }
+                catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.UnprocessableEntity)
+                {
+                    // Unser Commit wurde auf GitHub ersetzt: Dann lieber die Release anbieten, als nie wieder ein Update zu finden
+                }
             }
             return new UpdateInfo(tag, name.Trim(), releaseDate, url, size);
         }
         return null;
     }
 
-    private static async Task<(string Sha, DateTimeOffset Date)> CommitAsync(string reference, CancellationToken ct)
+    private static async Task<(string Sha, DateTimeOffset Date)> CommitAsync(HttpClient http, string reference, CancellationToken ct)
     {
-        using var doc = JsonDocument.Parse(await Http.GetStringAsync($"https://api.github.com/repos/{Repository}/commits/{reference}", ct));
+        using var doc = JsonDocument.Parse(await http.GetStringAsync($"https://api.github.com/repos/{Repository}/commits/{reference}", ct));
         var root = doc.RootElement;
         var date = root.GetProperty("commit").GetProperty("committer").GetProperty("date").GetDateTimeOffset();
         return (root.GetProperty("sha").GetString() ?? "", date);
