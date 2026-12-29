@@ -77,7 +77,6 @@ Tastatur und Controller (Xbox, PlayStation, Switch Pro, Steam Deck …) lassen s
 | L / R | Q / W | LB / RB |
 | Start / Select | Enter / Rücktaste | Start / Back |
 | Schnellvorlauf (halten) | Leertaste | RT / R2 |
-
 | Zurückspulen (GB/GBC/GBA, halten) | Tabulator | LT / L2 |
 | Bildschirmfoto | F12 | frei belegbar |
 | DS-Touch tippen | frei belegbar | rechten Stick drücken |

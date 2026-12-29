@@ -249,11 +249,9 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
         {
             CoreCatalog.EnsureSystemFiles(CoreName);
             if (LibretroCore.Trace) Log("Trace: lade Core");
-            _core = new LibretroCore(_corePath, this, AppSettings.SystemFolder, AppSettings.SavesFolder);
+            _core = new LibretroCore(_corePath, this, AppSettings.SystemFolder, AppSettings.SavesFolder,
+                CoreOptions.Where(o => !o.Key.StartsWith(PseudoOptionPrefix, StringComparison.Ordinal)), InternalScale);
             if (LibretroCore.Trace) Log("Trace: Core geladen");
-            _core.InternalScale = InternalScale;
-            foreach (var (key, value) in CoreOptions)
-                if (!key.StartsWith(PseudoOptionPrefix, StringComparison.Ordinal)) _core.OptionOverrides[key] = value;
 
             // N64 mit Transfer Pak (Pokémon Stadium): Game-Boy-Spiel und -Spielstand einstecken
             if (CoreOptions.TryGetValue(TransferPakRom, out var gbRom) && CoreOptions.TryGetValue(TransferPakRam, out var gbRam))

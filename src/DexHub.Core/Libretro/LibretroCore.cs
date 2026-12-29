@@ -75,8 +75,7 @@ public sealed unsafe class LibretroCore : IDisposable
     /// <summary>Optionen, die wir abweichend vom Standard setzen wollen (vor LoadGame füllen).</summary>
     public Dictionary<string, string> OptionOverrides { get; } = [];
 
-    /// <summary>Innere Auflösung (vor LoadGame setzen), 0 = Standard des Cores. Eigene Werte in OptionOverrides gehen vor.</summary>
-    public int InternalScale { get; set; }
+    private readonly int _internalScale;
 
     private readonly List<CoreOptionDefinition> _optionDefinitions = [];
 
@@ -91,8 +90,13 @@ public sealed unsafe class LibretroCore : IDisposable
         _variablesChanged = true;
     }
 
-    public LibretroCore(string corePath, ICoreHost host, string systemDirectory, string saveDirectory)
+    /// <param name="options">Eigene Werte für Optionen. Schon hier nötig: Dolphin liest sie, bevor ein Spiel geladen ist.</param>
+    /// <param name="internalScale">Innere Auflösung, 0 = Standard des Cores. Werte in <paramref name="options"/> gehen vor.</param>
+    public LibretroCore(string corePath, ICoreHost host, string systemDirectory, string saveDirectory,
+        IEnumerable<KeyValuePair<string, string>>? options = null, int internalScale = 0)
     {
+        foreach (var (key, value) in options ?? []) OptionOverrides[key] = value;
+        _internalScale = internalScale;
         _corePath = corePath;
         _host = host;
         _systemDirectory = systemDirectory;
@@ -610,7 +614,7 @@ public sealed unsafe class LibretroCore : IDisposable
             var options = semicolon >= 0 ? desc[(semicolon + 1)..] : desc;
             var values = options.Split('|').Select(o => o.Trim()).Where(o => o.Length > 0).ToArray();
             var defaultValue = values.Length > 0 ? values[0] : "";
-            _variables[key] = OptionOverrides.GetValueOrDefault(key, InternalResolution.Choose(key, values, InternalScale) ?? defaultValue);
+            _variables[key] = OptionOverrides.GetValueOrDefault(key, InternalResolution.Choose(key, values, _internalScale) ?? defaultValue);
 
             var description = semicolon >= 0 ? desc[..semicolon].Trim() : key;
             _optionDefinitions.RemoveAll(d => d.Key == key);
