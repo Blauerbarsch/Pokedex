@@ -285,6 +285,13 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
             while (!_stopRequested && !_core.ShutdownRequested)
             {
                 Volatile.Write(ref _heartbeat, Stopwatch.GetTimestamp());
+                // Manche Spiele schalten unterwegs zwischen 50 und 60 Hz um (z. B. europäische GameCube-Spiele)
+                if (_core.AvInfo.Timing.Fps is > 1 and var current && current != fps)
+                {
+                    Log($"Bildrate gewechselt: {fps:0.##} -> {current:0.##}");
+                    fps = current;
+                    ticksPerFrame = (long)(Stopwatch.Frequency / fps);
+                }
                 HandleStateRequest();
                 while (_optionChanges.TryDequeue(out var change)) _core.SetOption(change.Key, change.Value);
 
