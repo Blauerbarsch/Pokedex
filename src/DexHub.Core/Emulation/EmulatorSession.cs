@@ -154,7 +154,8 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
     public void Dispose()
     {
         _stopRequested = true;
-        _thread?.Join(5000);
+        // Großzügig warten: ein 3D-Core, der mitten im Aufräumen abgewürgt wird, kann den Grafiktreiber mitreißen.
+        _thread?.Join(TimeSpan.FromSeconds(12));
     }
 
     // ---------- Eingabe ----------
