@@ -106,6 +106,9 @@ public partial class MainView : UserControl
     // Bibliothek
     // =====================================================================
 
+    /// <summary>Der gewählte ROM-Ordner existiert gerade nicht (z. B. Netzlaufwerk getrennt).</summary>
+    private bool _romFolderMissing;
+
     private async Task ScanLibraryAsync()
     {
         if (string.IsNullOrWhiteSpace(_settings.RomFolder))
@@ -114,11 +117,23 @@ public partial class MainView : UserControl
             return;
         }
 
-        var romFolder = _settings.RomFolder;
-        if (!Directory.Exists(romFolder))
+        // Netzlaufwerke haben unter Linux nach jeder Anmeldung einen anderen Pfad: Ordner wiederfinden
+        var savedFolder = _settings.RomFolder;
+        SetStatus("Suche ROM-Ordner…");
+        var romFolder = await Task.Run(() => DexHub.Core.Settings.NetworkFolder.Resolve(savedFolder));
+        _romFolderMissing = romFolder is null;
+        if (romFolder is null)
         {
-            SetStatus($"ROM-Ordner nicht erreichbar: {romFolder} – ist das Netzlaufwerk verbunden?");
+            RefreshGamesList();
+            SetStatus($"ROM-Ordner nicht erreichbar: {savedFolder} – ist das Netzlaufwerk verbunden?");
             return;
+        }
+        if (romFolder != savedFolder)
+        {
+            Console.WriteLine($"[DexHub] ROM-Ordner wiedergefunden: {romFolder}");
+            _settings.RomFolder = romFolder;
+            _settings.Save();
+            RomFolderBox.Text = romFolder;
         }
 
         SetStatus("Durchsuche ROM-Ordner… (bei Netzlaufwerken kann das etwas dauern)");
@@ -213,13 +228,14 @@ public partial class MainView : UserControl
                     Spacing = 6,
                     Children =
                     {
-                        new TextBlock { Text = query.Length > 0 ? "Nichts gefunden" : "Noch keine Spiele", FontSize = 17, FontWeight = FontWeight.SemiBold },
+                        new TextBlock { Text = query.Length > 0 ? "Nichts gefunden" : _romFolderMissing ? "ROM-Ordner nicht erreichbar" : "Noch keine Spiele", FontSize = 17, FontWeight = FontWeight.SemiBold },
                         new TextBlock
                         {
                             Classes = { "muted" },
                             TextWrapping = TextWrapping.Wrap,
                             Text = query.Length > 0 ? $"Kein Spiel passt zu „{query}“."
                                 : Host.IsMobile ? "Tippe auf „ROMs hinzufügen…“ und wähle deine Spieldateien (.gb, .gbc, .gba, .nds …) aus – sie werden in die App kopiert."
+                                : _romFolderMissing ? $"{_settings.RomFolder}\n\nVerbinde das Netzlaufwerk und klicke auf „Neu scannen“, oder wähle oben den Ordner neu aus."
                                 : "Wähle oben deinen ROM-Ordner aus.",
                         },
                     },

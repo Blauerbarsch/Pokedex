@@ -530,6 +530,12 @@ public sealed unsafe class LibretroCore : IDisposable
                     ShutdownRequested = true;
                     return true;
 
+                // Eigener Fall, nicht mit den folgenden zusammenlegen: Deren Daten sind keine Speicherkarte.
+                // Als solche gelesen, hing der DS-Core schon vor dem ersten Bild.
+                case Retro.EnvSetMemoryMaps:
+                    ReadMemoryMaps(data);
+                    return true;
+
                 // Diese Meldungen nehmen wir zur Kenntnis, brauchen sie aber (noch) nicht
                 case Retro.EnvSetRotation:
                 case Retro.EnvSetPerformanceLevel:
@@ -537,10 +543,6 @@ public sealed unsafe class LibretroCore : IDisposable
                 case Retro.EnvSetSupportNoGame:
                 case Retro.EnvSetSubsystemInfo:
                 case Retro.EnvSetControllerInfo:
-                case Retro.EnvSetMemoryMaps:
-                    ReadMemoryMaps(data);
-                    return true;
-
                 case Retro.EnvSetSupportAchievements:
                 case Retro.EnvSetSerializationQuirks:
                 case Retro.EnvSetCoreOptionsDisplay:
