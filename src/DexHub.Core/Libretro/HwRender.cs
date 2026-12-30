@@ -51,7 +51,10 @@ internal sealed unsafe class HwFramebuffer : IDisposable
         GL_COLOR_ATTACHMENT0 = 0x8CE0, GL_RENDERBUFFER = 0x8D41, GL_DEPTH24_STENCIL8 = 0x88F0,
         GL_DEPTH_STENCIL_ATTACHMENT = 0x821A, GL_DEPTH_COMPONENT24 = 0x81A6, GL_DEPTH_ATTACHMENT = 0x8D00,
         GL_PACK_ALIGNMENT = 0x0D05, GL_FRAMEBUFFER_COMPLETE = 0x8CD5,
-        GL_TEXTURE_MIN_FILTER = 0x2801, GL_TEXTURE_MAG_FILTER = 0x2800, GL_NEAREST = 0x2600;
+        GL_TEXTURE_MIN_FILTER = 0x2801, GL_TEXTURE_MAG_FILTER = 0x2800, GL_NEAREST = 0x2600,
+        GL_PIXEL_PACK_BUFFER = 0x88EB, GL_STREAM_READ = 0x88E1, GL_MAP_READ_BIT = 0x0001,
+        GL_SYNC_GPU_COMMANDS_COMPLETE = 0x9117, GL_SYNC_FLUSH_COMMANDS_BIT = 0x0001,
+        GL_TIMEOUT_EXPIRED = 0x911B, GL_MAJOR_VERSION = 0x821B, GL_MINOR_VERSION = 0x821C;
 
     private readonly delegate* unmanaged<int, uint*, void> _genFramebuffers, _genTextures, _genRenderbuffers;
     private readonly delegate* unmanaged<int, uint*, void> _deleteFramebuffers, _deleteTextures, _deleteRenderbuffers;
@@ -65,13 +68,31 @@ internal sealed unsafe class HwFramebuffer : IDisposable
     private readonly delegate* unmanaged<int, int, int, int, uint, uint, void*, void> _readPixels;
     private readonly delegate* unmanaged<uint, int, void> _pixelStorei;
 
+    // Nur für das Lesen im Hintergrund (ab OpenGL 3.2)
+    private readonly delegate* unmanaged<int, uint*, void> _genBuffers, _deleteBuffers;
+    private readonly delegate* unmanaged<uint, uint, void> _bindBuffer;
+    private readonly delegate* unmanaged<uint, nint, void*, uint, void> _bufferData;
+    private readonly delegate* unmanaged<uint, nint, nint, uint, void*> _mapBufferRange;
+    private readonly delegate* unmanaged<uint, byte> _unmapBuffer;
+    private readonly delegate* unmanaged<uint, uint, IntPtr> _fenceSync;
+    private readonly delegate* unmanaged<IntPtr, uint, ulong, uint> _clientWaitSync;
+    private readonly delegate* unmanaged<IntPtr, void> _deleteSync;
+
     private readonly bool _depth, _stencil;
     private uint _fbo, _texture, _depthBuffer;
     public int Width { get; private set; }
     public int Height { get; private set; }
     public uint Framebuffer => _fbo;
 
-    private byte[] _pixels = [], _flipped = [];
+    private byte[] _pixels = [];
+    private bool _background;
+    private uint _buffer;
+    private nint _bufferSize;
+    private IntPtr _fence;
+    private int _pendingWidth, _pendingHeight;
+
+    /// <summary>Ein Bild ist bestellt, aber noch nicht abgeholt.</summary>
+    public bool Pending => _fence != IntPtr.Zero;
 
     public HwFramebuffer(IGlContext gl, int width, int height, bool depth, bool stencil)
     {
@@ -98,6 +119,26 @@ internal sealed unsafe class HwFramebuffer : IDisposable
         _checkFramebufferStatus = (delegate* unmanaged<uint, uint>)Fn("glCheckFramebufferStatus");
         _readPixels = (delegate* unmanaged<int, int, int, int, uint, uint, void*, void>)Fn("glReadPixels");
         _pixelStorei = (delegate* unmanaged<uint, int, void>)Fn("glPixelStorei");
+
+        // Die Version prüfen: Mesa liefert auch für Funktionen einen Zeiger, die der Kontext gar nicht kann
+        int major = 0, minor = 0;
+        var getInteger = (delegate* unmanaged<uint, int*, void>)Fn("glGetIntegerv");
+        getInteger(GL_MAJOR_VERSION, &major);
+        getInteger(GL_MINOR_VERSION, &minor);
+        if (major > 3 || major == 3 && minor >= 2)
+        {
+            _genBuffers = (delegate* unmanaged<int, uint*, void>)gl.GetProcAddress("glGenBuffers");
+            _deleteBuffers = (delegate* unmanaged<int, uint*, void>)gl.GetProcAddress("glDeleteBuffers");
+            _bindBuffer = (delegate* unmanaged<uint, uint, void>)gl.GetProcAddress("glBindBuffer");
+            _bufferData = (delegate* unmanaged<uint, nint, void*, uint, void>)gl.GetProcAddress("glBufferData");
+            _mapBufferRange = (delegate* unmanaged<uint, nint, nint, uint, void*>)gl.GetProcAddress("glMapBufferRange");
+            _unmapBuffer = (delegate* unmanaged<uint, byte>)gl.GetProcAddress("glUnmapBuffer");
+            _fenceSync = (delegate* unmanaged<uint, uint, IntPtr>)gl.GetProcAddress("glFenceSync");
+            _clientWaitSync = (delegate* unmanaged<IntPtr, uint, ulong, uint>)gl.GetProcAddress("glClientWaitSync");
+            _deleteSync = (delegate* unmanaged<IntPtr, void>)gl.GetProcAddress("glDeleteSync");
+            _background = _genBuffers != null && _deleteBuffers != null && _bindBuffer != null && _bufferData != null &&
+                _mapBufferRange != null && _unmapBuffer != null && _fenceSync != null && _clientWaitSync != null && _deleteSync != null;
+        }
 
         _depth = depth;
         _stencil = stencil;
@@ -139,31 +180,82 @@ internal sealed unsafe class HwFramebuffer : IDisposable
         _bindFramebuffer(GL_FRAMEBUFFER, 0);
     }
 
+    /// <summary>Empfängt ein Bild (BGRA). Bei negativem pitch zeigt data auf die oberste Zeile, die im Speicher zuletzt kommt.</summary>
+    public delegate void PictureReader(IntPtr data, int width, int height, int pitch);
+
     /// <summary>
-    /// Liest das fertige Bild (BGRA) aus dem Framebuffer. OpenGL zählt Zeilen von unten –
-    /// bei bottomLeftOrigin wird gespiegelt, damit oben oben ist.
+    /// Bestellt das fertige Bild: Die Grafikkarte kopiert es von allein in einen Puffer, während wir weiterarbeiten.
+    /// Danach mit <see cref="Collect"/> abholen. Kann der Treiber das nicht, wird hier gewartet und sofort geliefert.
     /// </summary>
-    public IntPtr Read(int width, int height, bool bottomLeftOrigin)
+    public void Request(int width, int height, bool bottomLeftOrigin, PictureReader reader)
     {
         width = Math.Min(width, Width);
         height = Math.Min(height, Height);
-        int size = width * height * 4;
-        // Fest im Speicher (pinned), damit der Zeiger nach dem Zurückgeben gültig bleibt
-        if (_pixels.Length < size) { _pixels = GC.AllocateArray<byte>(size, pinned: true); _flipped = GC.AllocateArray<byte>(size, pinned: true); }
+        nint size = (nint)width * height * 4;
 
         _bindFramebuffer(GL_READ_FRAMEBUFFER, _fbo);
         _pixelStorei(GL_PACK_ALIGNMENT, 4);
-        fixed (byte* p = _pixels) _readPixels(0, 0, width, height, GL_BGRA, GL_UNSIGNED_BYTE, p);
 
-        if (!bottomLeftOrigin)
+        if (_background)
         {
-            fixed (byte* p = _pixels) return (IntPtr)p;
+            if (_buffer == 0) { uint id; _genBuffers(1, &id); _buffer = id; }
+            _bindBuffer(GL_PIXEL_PACK_BUFFER, _buffer);
+            if (_bufferSize < size) { _bufferData(GL_PIXEL_PACK_BUFFER, size, null, GL_STREAM_READ); _bufferSize = size; }
+            _readPixels(0, 0, width, height, GL_BGRA, GL_UNSIGNED_BYTE, null);
+            _bindBuffer(GL_PIXEL_PACK_BUFFER, 0); // sonst schreiben Cores beim Lesen in unseren Puffer
+            _fence = _fenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+            if (_fence != IntPtr.Zero)
+            {
+                (_pendingWidth, _pendingHeight) = (width, height);
+                _clientWaitSync(_fence, GL_SYNC_FLUSH_COMMANDS_BIT, 0); // nur losschicken, nicht warten
+                return;
+            }
+            GiveUpBackground();
         }
 
+        if (_pixels.Length < size) _pixels = GC.AllocateUninitializedArray<byte>((int)size, pinned: true);
+        fixed (byte* p = _pixels)
+        {
+            _readPixels(0, 0, width, height, GL_BGRA, GL_UNSIGNED_BYTE, p);
+            Deliver(p, width, height, bottomLeftOrigin, reader);
+        }
+    }
+
+    /// <summary>Wartet höchstens so lange, bis das bestellte Bild da ist.</summary>
+    /// <returns>true = Bild ist bereit, mit <see cref="Collect"/> abholen.</returns>
+    public bool WaitReady(TimeSpan limit) =>
+        Pending && _clientWaitSync(_fence, GL_SYNC_FLUSH_COMMANDS_BIT, (ulong)Math.Max(0, limit.Ticks) * 100) != GL_TIMEOUT_EXPIRED;
+
+    /// <summary>Gibt das bestellte Bild weiter. Ist es noch nicht fertig, wartet der Treiber.</summary>
+    public void Collect(bool bottomLeftOrigin, PictureReader reader)
+    {
+        if (!Pending) return;
+        _deleteSync(_fence);
+        _fence = IntPtr.Zero;
+
+        _bindBuffer(GL_PIXEL_PACK_BUFFER, _buffer);
+        var p = (byte*)_mapBufferRange(GL_PIXEL_PACK_BUFFER, 0, (nint)_pendingWidth * _pendingHeight * 4, GL_MAP_READ_BIT);
+        if (p != null)
+        {
+            Deliver(p, _pendingWidth, _pendingHeight, bottomLeftOrigin, reader);
+            _unmapBuffer(GL_PIXEL_PACK_BUFFER);
+        }
+        _bindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+        if (p == null) GiveUpBackground();
+    }
+
+    private void GiveUpBackground()
+    {
+        _background = false;
+        Console.WriteLine("[DexHub] Bild im Hintergrund lesen klappt mit diesem Treiber nicht, lese direkt");
+    }
+
+    /// <summary>OpenGL zählt Zeilen von unten. Mit negativem pitch dreht der Empfänger das Bild beim Kopieren gleich mit um.</summary>
+    private static void Deliver(byte* p, int width, int height, bool bottomLeftOrigin, PictureReader reader)
+    {
         int row = width * 4;
-        for (int y = 0; y < height; y++)
-            Buffer.BlockCopy(_pixels, y * row, _flipped, (height - 1 - y) * row, row);
-        fixed (byte* p = _flipped) return (IntPtr)p;
+        if (bottomLeftOrigin) reader((IntPtr)(p + (nint)(height - 1) * row), width, height, -row);
+        else reader((IntPtr)p, width, height, row);
     }
 
     private void DeleteObjects()
@@ -174,5 +266,10 @@ internal sealed unsafe class HwFramebuffer : IDisposable
         if (_depthBuffer != 0) { id = _depthBuffer; _deleteRenderbuffers(1, &id); _depthBuffer = 0; }
     }
 
-    public void Dispose() => DeleteObjects();
+    public void Dispose()
+    {
+        if (_fence != IntPtr.Zero) { _deleteSync(_fence); _fence = IntPtr.Zero; }
+        if (_buffer != 0) { uint id = _buffer; _deleteBuffers(1, &id); _buffer = 0; }
+        DeleteObjects();
+    }
 }

@@ -114,4 +114,26 @@ public sealed class PictureAndRewindTests
         Assert.Equal(50, stats.LongestMs, 1);
         Assert.InRange(stats.FramesPerSecond, 49.9, 50.3);
     }
+
+    [Fact]
+    public unsafe void Bild_mit_negativem_Zeilenabstand_steht_richtig_herum()
+    {
+        const int width = 37, height = 5; // krumme Breite: der Rest hinter den Vektor-Schritten muss auch stimmen
+        var source = new uint[width * height];
+        for (int i = 0; i < source.Length; i++) source[i] = (uint)i * 1000;
+        var session = new EmulatorSession(new DexHub.Core.Models.GameEntry { RomPath = "test.gb", Info = new("Test", DexHub.Core.Models.Platform.GameBoy, null) }, "test", new NullAudioSink());
+        var result = new uint[source.Length];
+        long id = -1;
+
+        fixed (uint* from = source, to = result)
+        {
+            session.OnVideoFrame((IntPtr)(from + (height - 1) * width), width, height, -width * 4, DexHub.Core.Libretro.RetroPixelFormat.XRGB8888);
+            Assert.True(session.CopyFrame(ref id, (IntPtr)to, width * 4, width, height));
+            Assert.False(session.CopyFrame(ref id, (IntPtr)to, width * 4, width, height)); // nichts Neues
+        }
+
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+                Assert.Equal(source[(height - 1 - y) * width + x] | 0xFF000000, result[y * width + x]);
+    }
 }

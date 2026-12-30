@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace DexHub.Core.Libretro;
@@ -337,14 +338,45 @@ public sealed unsafe class LibretroCore : IDisposable
         if (data == HwFrameBufferValid)
         {
             if (_hwFramebuffer is null || width == 0 || height == 0) return;
-            var pixels = _hwFramebuffer.Read((int)width, (int)height, _hwCallback.BottomLeftOrigin);
-            int w = Math.Min((int)width, _hwFramebuffer.Width), h = Math.Min((int)height, _hwFramebuffer.Height);
-            _host.OnVideoFrame(pixels, w, h, w * 4, RetroPixelFormat.XRGB8888);
+            _pictureReader ??= (pixels, w, h, rowBytes) => _host.OnVideoFrame(pixels, w, h, rowBytes, RetroPixelFormat.XRGB8888);
+            if (_hwFramebuffer.Pending) { LatePictures++; CollectPicture(); } // voriges Bild wurde nicht rechtzeitig fertig
+
+            long start = Stopwatch.GetTimestamp();
+            _hwFramebuffer.Request((int)width, (int)height, _hwCallback.BottomLeftOrigin, _pictureReader);
+            PictureTicks += Stopwatch.GetTimestamp() - start;
+            if (ReadDirectly) CollectPicture();
             return;
         }
         // data == 0 heißt: Bild ist unverändert ("dupe")
         if (data != IntPtr.Zero)
             _host.OnVideoFrame(data, (int)width, (int)height, (int)pitch, PixelFormat);
+    }
+
+    /// <summary>DEXHUB_SYNC_READ=1: Bild wie früher sofort abholen und dabei auf die Grafikkarte warten (zum Vergleichen).</summary>
+    private static readonly bool ReadDirectly = Environment.GetEnvironmentVariable("DEXHUB_SYNC_READ") == "1";
+    private HwFramebuffer.PictureReader? _pictureReader;
+
+    /// <summary>Rechenzeit für das Zurückholen der 3D-Bilder, fortlaufend (Stopwatch-Ticks). Warten in FinishPicture zählt nicht.</summary>
+    public long PictureTicks { get; private set; }
+
+    /// <summary>Wie viele 3D-Bilder erst beim nächsten Bild fertig waren, fortlaufend.</summary>
+    public int LatePictures { get; private set; }
+
+    /// <summary>
+    /// Holt das zuletzt gezeichnete 3D-Bild ab. In der freien Zeit bis zum nächsten Bild aufrufen: So wartet niemand
+    /// auf die Grafikkarte, und das Bild erscheint trotzdem, sobald sie fertig ist.
+    /// </summary>
+    /// <param name="limit">So lange höchstens warten. Ist es dann nicht fertig, kommt es beim nächsten Bild mit.</param>
+    public void FinishPicture(TimeSpan limit)
+    {
+        if (_hwFramebuffer is { Pending: true } && _hwFramebuffer.WaitReady(limit)) CollectPicture();
+    }
+
+    private void CollectPicture()
+    {
+        long start = Stopwatch.GetTimestamp();
+        _hwFramebuffer!.Collect(_hwCallback.BottomLeftOrigin, _pictureReader!);
+        PictureTicks += Stopwatch.GetTimestamp() - start;
     }
 
     // =====================================================================

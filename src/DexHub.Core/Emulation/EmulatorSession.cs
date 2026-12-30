@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using System.Numerics;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using DexHub.Core.Libretro;
@@ -203,31 +205,39 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
     /// <param name="rgba">true: Ziel ist RGBA statt BGRA (Android/OpenGL ES kann BGRA-Bilder oft nicht hochladen)</param>
     public bool CopyFrame(ref long lastFrameId, IntPtr dst, int dstRowBytes, int width, int height, bool rgba = false)
     {
+        uint[] frame;
         lock (_frameLock)
         {
             if (_frameId == lastFrameId || _frontW != width || _frontH != height) return false;
-            fixed (uint* src = _front)
+            lastFrameId = _frameId;
+            _reading = frame = _front; // OnVideoFrame lässt dieses Bild in Ruhe, bis wir fertig sind
+        }
+
+        // Ohne Sperre kopieren, sonst müsste der Emulator bei großen Bildern jedes Mal ein paar Millisekunden warten
+        fixed (uint* src = frame)
+        {
+            for (int y = 0; y < height; y++)
             {
-                for (int y = 0; y < height; y++)
+                if (!rgba)
                 {
-                    if (!rgba)
-                    {
-                        Buffer.MemoryCopy(src + y * width, (byte*)dst + y * dstRowBytes, dstRowBytes, width * 4);
-                        continue;
-                    }
-                    var s = src + y * width;
-                    var d = (uint*)((byte*)dst + y * dstRowBytes);
-                    for (int x = 0; x < width; x++)
-                    {
-                        uint p = s[x];
-                        d[x] = (p & 0xFF00FF00) | ((p >> 16) & 0xFF) | ((p & 0xFF) << 16);
-                    }
+                    Buffer.MemoryCopy(src + y * width, (byte*)dst + y * dstRowBytes, dstRowBytes, width * 4);
+                    continue;
+                }
+                var s = src + y * width;
+                var d = (uint*)((byte*)dst + y * dstRowBytes);
+                for (int x = 0; x < width; x++)
+                {
+                    uint p = s[x];
+                    d[x] = (p & 0xFF00FF00) | ((p >> 16) & 0xFF) | ((p & 0xFF) << 16);
                 }
             }
-            lastFrameId = _frameId;
-            return true;
         }
+        lock (_frameLock) _reading = null;
+        return true;
     }
+
+    private uint[]? _reading;    // wird gerade vom Fenster kopiert
+    private uint[] _spare = [];  // Ersatz, falls das Fenster noch am vorletzten Bild liest
 
     // =====================================================================
     // Emulator-Thread
@@ -298,6 +308,7 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
 
                 if (_paused)
                 {
+                    _core.FinishPicture(TimeSpan.FromSeconds(1));
                     BackupIfDue(millisecondsLeft);
                     Thread.Sleep(16);
                     nextFrame = clock.ElapsedTicks;
@@ -344,8 +355,10 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
                 else
                     nextFrame += ticksPerFrame;
                 long now = clock.ElapsedTicks;
-                bool blockDone = _stats is not null && !fastForward && _stats.Add(now, nextFrame);
+                long due = nextFrame, pictureBefore = _core.PictureTicks;
                 if (now - nextFrame > ticksPerFrame * 5) nextFrame = now; // zu weit hinterher -> neu anfangen
+                _core.FinishPicture(Stopwatch.GetElapsedTime(now, nextFrame));
+                bool blockDone = _stats is not null && !fastForward && _stats.Add(now + _core.PictureTicks - pictureBefore, due);
                 WaitUntil(clock, nextFrame);
                 if (_stats is null) continue;
                 if (blockDone) ReportStats();
@@ -596,13 +609,16 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
     private static readonly string? DumpFolder = Environment.GetEnvironmentVariable("DEXHUB_DUMP") is { Length: > 0 } dir ? dir : null;
     private readonly FrameStats? _stats =
         DumpFolder is not null || Environment.GetEnvironmentVariable("DEXHUB_STATS") == "1" ? new() : null;
-    private int _dumpNumber;
+    private int _dumpNumber, _reportedLatePictures;
+    private long _reportedPictureTicks;
     private uint[] _dumpBuffer = [];
     private Task? _dumpWriter;
 
     private void ReportStats()
     {
-        Log($"Diagnose: {_stats!.FramesPerSecond:0.0} Bilder/s, {_frontW}x{_frontH}, {_stats.Late} von {_stats.Frames} zu spät, längstes {_stats.LongestMs:0.0} ms");
+        Log($"Diagnose: {_stats!.FramesPerSecond:0.0} Bilder/s, {_frontW}x{_frontH}, {_stats.Late} von {_stats.Frames} zu spät, längstes {_stats.LongestMs:0.0} ms" +
+            (_core!.UsesHardwareRendering ? $", Bild holen im Schnitt {(_core.PictureTicks - _reportedPictureTicks) * 1000.0 / Stopwatch.Frequency / _stats.Frames:0.0} ms, {_core.LatePictures - _reportedLatePictures} erst beim nächsten Bild" : ""));
+        (_reportedPictureTicks, _reportedLatePictures) = (_core.PictureTicks, _core.LatePictures);
         if (DumpFolder is null || _frontW == 0 || _dumpWriter is { IsCompleted: false }) return;
 
         // Nur die Kopie hier, das Packen dauert bei 4x länger als mehrere Bilder
@@ -757,6 +773,7 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
         _nextBackup = Stopwatch.GetTimestamp() + (long)(BackupInterval.TotalSeconds * Stopwatch.Frequency);
 
         WriteSramIfChanged(); // sonst sähe der Spielstand später neuer aus als die Sicherung
+        _core.FinishPicture(TimeSpan.FromSeconds(1)); // steht das Bild gleich kurz, dann wenigstens das neueste
         long start = Stopwatch.GetTimestamp();
         int size = _core.SaveStateInto(ref _backupBuffer);
         var took = Stopwatch.GetElapsedTime(start);
@@ -857,6 +874,8 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
     public void OnVideoFrame(IntPtr data, int width, int height, int pitch, RetroPixelFormat format)
     {
         int count = width * height;
+        lock (_frameLock)
+            if (ReferenceEquals(_back, _reading)) (_back, _spare) = (_spare, _back);
         if (_back.Length != count) _back = new uint[count];
 
         var srcBase = (byte*)data;
@@ -865,12 +884,15 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
             for (int y = 0; y < height; y++)
             {
                 var dst = dstBase + y * width;
-                var row = srcBase + y * pitch;
+                var row = srcBase + (nint)y * pitch;
                 switch (format)
                 {
                     case RetroPixelFormat.XRGB8888:
                         var src32 = (uint*)row;
-                        for (int x = 0; x < width; x++) dst[x] = src32[x] | 0xFF000000;
+                        int i = 0;
+                        for (var opaque = new Vector<uint>(0xFF000000); i <= width - Vector<uint>.Count; i += Vector<uint>.Count)
+                            Unsafe.WriteUnaligned(dst + i, Unsafe.ReadUnaligned<Vector<uint>>(src32 + i) | opaque);
+                        for (; i < width; i++) dst[i] = src32[i] | 0xFF000000;
                         break;
 
                     case RetroPixelFormat.RGB565:
