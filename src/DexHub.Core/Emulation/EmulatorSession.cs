@@ -607,7 +607,6 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
     public string BackupFolder => StateBackups.FolderFor(AppSettings.ActiveProfile, Game.RomPath);
 
     private byte[] _backupBuffer = [];
-    private uint[] _backupFrame = [];
     private Task? _backupWriter;
     private long _nextBackup;
 
@@ -616,7 +615,7 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
     private static readonly TimeSpan SlowBackup = TimeSpan.FromMilliseconds(9);
     private TimeSpan _backupTook;
     private uint _lastFrameHash;
-    private int _stillFrames, _idleFrames;
+    private int _stillFrames, _idleFrames, _flatFrames;
 
     /// <summary>
     /// Kurz nach dem Start zweimal abziehen: Das erste Mal belegt den Speicher (dauert am längsten, fällt hier
@@ -627,23 +626,35 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
         long start = Stopwatch.GetTimestamp();
         _core!.SaveStateInto(ref _backupBuffer);
         _backupTook = Stopwatch.GetElapsedTime(start);
+        BackupPreview(); // der erste Aufruf dauert länger, also auch jetzt
+    }
+
+    private (uint[] Pixels, int Width, int Height) BackupPreview()
+    {
+        lock (_frameLock)
+            return _frontW > 0 && _frontH > 0 ? MiniPng.Shrink(_front, _frontW, _frontH, 320) : ([], 0, 0);
     }
 
     /// <summary>
-    /// Pause, Fenster im Hintergrund oder stehendes Bild (Ladebildschirm, Textbox). Kommt das 2 Minuten lang
+    /// Pause, Fenster im Hintergrund, stehendes Bild (Ladebildschirm, Textbox) oder einfarbiges Bild (Schwarzblende). Kommt das 2 Minuten lang
     /// nicht vor, reicht eine Sekunde ohne Tastendruck; nach 5 Minuten wird auf jeden Fall gesichert.
     /// </summary>
     private bool IsQuietMoment()
     {
         if (_paused || !_acceptControllerInput) return true;
 
-        uint hash = 17;
+        uint hash = 17, different = 0;
         lock (_frameLock)
-            for (int i = 0; i < _frontW * _frontH; i += 61) hash = hash * 31 + _front[i];
+            for (int i = 0; i < _frontW * _frontH; i += 61)
+            {
+                hash = hash * 31 + _front[i];
+                different |= _front[i] ^ _front[0];
+            }
+        _flatFrames = (different & 0xFFFFFF) == 0 ? _flatFrames + 1 : 0;
         _stillFrames = hash == _lastFrameHash ? _stillFrames + 1 : 0;
         _lastFrameHash = hash;
         _idleFrames = Volatile.Read(ref _effectiveButtons) == 0 && _analog == default && !_pointerPressed ? _idleFrames + 1 : 0;
-        if (_stillFrames >= 20) return true;
+        if (_stillFrames >= 20 || _flatFrames >= 3) return true;
 
         var late = Stopwatch.GetElapsedTime(_nextBackup);
         return late > TimeSpan.FromMinutes(2) && _idleFrames >= 60 || late > TimeSpan.FromMinutes(5);
@@ -707,21 +718,15 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
         long start = Stopwatch.GetTimestamp();
         int size = _core.SaveStateInto(ref _backupBuffer);
         var took = Stopwatch.GetElapsedTime(start);
-        int width, height;
-        lock (_frameLock)
-        {
-            (width, height) = (_frontW, _frontH);
-            int count = width * height;
-            if (_backupFrame.Length < count) _backupFrame = new uint[count];
-            Array.Copy(_front, _backupFrame, count);
-        }
+        // Gleich klein abgreifen: das volle Bild wäre bei 4x über 20 MB groß
+        var preview = BackupPreview();
         double left = millisecondsLeft(); // Zeit bis zum nächsten Bild; negativ = Bild kam zu spät
         _backupTook = took;
-        _stillFrames = 0;
+        _stillFrames = _flatFrames = 0;
         if (size == 0) return;
 
         var core = _core;
-        var (buffer, frame, folder, time) = (_backupBuffer, _backupFrame, BackupFolder, DateTime.Now);
+        var (buffer, folder, time) = (_backupBuffer, BackupFolder, DateTime.Now);
         _backupWriter = Task.Factory.StartNew(() =>
         {
             var priority = Thread.CurrentThread.Priority;
@@ -729,11 +734,9 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
             {
                 Thread.CurrentThread.Priority = ThreadPriority.Lowest;
                 size = core.UsedLength(buffer.AsSpan(0, size));
-                var path = StateBackups.Write(folder, buffer.AsSpan(0, size), time, preview =>
+                var path = StateBackups.Write(folder, buffer.AsSpan(0, size), time, file =>
                 {
-                    if (width == 0 || height == 0) return;
-                    var (small, w, h) = MiniPng.Shrink(frame.AsSpan(0, width * height), width, height, 320);
-                    MiniPng.Write(preview, small, w, h);
+                    if (preview.Pixels.Length > 0) MiniPng.Write(file, preview.Pixels, preview.Width, preview.Height);
                 });
                 Log($"Sicherung: {Path.GetFileName(path)}, Abzug {took.TotalMilliseconds:0.0} ms (danach {left:0.0} ms Luft), {size / 1024} KB, gepackt {new FileInfo(path).Length / 1024} KB");
             }

@@ -62,4 +62,21 @@ public sealed class PictureAndRewindTests
         Assert.Equal(PixelFilter.Xbr, again.ActiveFilter);
         Assert.False(again.Smooth);
     }
+
+    [Theory]
+    [InlineData(2560, 2112, 320, 264)] // GameCube in 4x
+    [InlineData(768, 1152, 256, 384)]  // DS in 3x
+    [InlineData(160, 144, 160, 144)]
+    public void Vorschau_bleibt_erkennbar(int width, int height, int smallWidth, int smallHeight)
+    {
+        var picture = new uint[width * height];
+        for (int i = 0; i < picture.Length; i++)
+            picture[i] = i % width < width / 2 ? 0xFFFF0000 : 0xFF0000FF;
+
+        var (pixels, w, h) = MiniPng.Shrink(picture, width, height, 320);
+
+        Assert.Equal((smallWidth, smallHeight), (w, h));
+        for (int i = 0; i < pixels.Length; i++)
+            Assert.Equal(i % w < w / 2 ? 0xFFFF0000 : 0xFF0000FF, pixels[i]);
+    }
 }

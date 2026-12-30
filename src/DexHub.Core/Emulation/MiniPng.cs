@@ -40,23 +40,23 @@ public static class MiniPng
         Chunk(file, "IEND", []);
     }
 
-    /// <summary>Verkleinert auf höchstens <paramref name="maxWidth"/> Pixel Breite (Mittelwert über ganze Blöcke).</summary>
+    /// <summary>Verkleinert auf höchstens <paramref name="maxWidth"/> Pixel Breite (Mittelwert aus bis zu 2x2 Proben je Block).</summary>
     public static (uint[] Pixels, int Width, int Height) Shrink(ReadOnlySpan<uint> pixels, int width, int height, int maxWidth)
     {
         int f = Math.Max(1, (width + maxWidth - 1) / maxWidth);
         int w = width / f, h = height / f;
+        int step = Math.Max(1, (f + 1) / 2); // nicht den ganzen Block lesen: läuft im Emulator-Thread
         var result = new uint[w * h];
         for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++)
             {
-                uint r = 0, g = 0, b = 0;
-                for (int dy = 0; dy < f; dy++)
-                    for (int dx = 0; dx < f; dx++)
+                uint r = 0, g = 0, b = 0, n = 0;
+                for (int dy = 0; dy < f; dy += step)
+                    for (int dx = 0; dx < f; dx += step)
                     {
                         uint p = pixels[(y * f + dy) * width + x * f + dx];
-                        r += (p >> 16) & 0xFF; g += (p >> 8) & 0xFF; b += p & 0xFF;
+                        r += (p >> 16) & 0xFF; g += (p >> 8) & 0xFF; b += p & 0xFF; n++;
                     }
-                uint n = (uint)(f * f);
                 result[y * w + x] = 0xFF000000 | (r / n << 16) | (g / n << 8) | b / n;
             }
         return (result, w, h);
