@@ -55,6 +55,10 @@ internal static class SdlApi
 
             // Controller auch dann lesen, wenn gerade ein anderes Fenster den Fokus hat
             _api.SetHint("SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS", "1");
+            // Windows: Xbox-Controller melden Tasten und Sticks als Fenster-Nachrichten, nur die Trigger fragt SDL direkt ab.
+            // Im Spiel läuft SDL im Emulator-Thread, der keine Nachrichten abholt: dort kamen nur LT und RT an.
+            // Mit diesem Hinweis holt ein eigener SDL-Thread sie ab. Muss vor InitSubSystem gesetzt sein.
+            _api.SetHint("SDL_JOYSTICK_THREAD", "1");
             return _api;
         }
     }
