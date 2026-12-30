@@ -62,6 +62,20 @@ public static class MiniPng
         return (result, w, h);
     }
 
+    /// <summary>false bei (fast) einfarbigen Bildern wie einer Schwarzblende, auch wenn sie noch nicht ganz schwarz ist.</summary>
+    public static bool ShowsSomething(ReadOnlySpan<uint> pixels)
+    {
+        uint low = 255, high = 0;
+        foreach (uint p in pixels)
+        {
+            uint green = (p >> 8) & 0xFF, bright = (((p >> 16) & 0xFF) + 2 * green + (p & 0xFF)) / 4;
+            low = Math.Min(low, bright);
+            high = Math.Max(high, bright);
+            if (high >= low + 48) return true;
+        }
+        return false;
+    }
+
     private static void Chunk(Stream output, string type, ReadOnlySpan<byte> data)
     {
         Span<byte> number = stackalloc byte[4];

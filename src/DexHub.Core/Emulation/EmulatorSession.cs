@@ -301,6 +301,7 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
                     BackupIfDue(millisecondsLeft);
                     Thread.Sleep(16);
                     nextFrame = clock.ElapsedTicks;
+                    _stats?.Restart(nextFrame);
                     continue;
                 }
 
@@ -318,6 +319,7 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
                     nextFrame += ticksPerFrame;
                     if (clock.ElapsedTicks - nextFrame > ticksPerFrame * 5) nextFrame = clock.ElapsedTicks;
                     WaitUntil(clock, nextFrame);
+                    _stats?.Restart(clock.ElapsedTicks);
                     continue;
                 }
                 RememberForRewind(frameCounter);
@@ -329,8 +331,6 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
                 if (_pendingState is not null) TryPendingState();
                 if (frameCounter is 5 or 6 && BackupInterval > TimeSpan.Zero) WarmUpBackup();
                 BackupIfDue(millisecondsLeft);
-
-                if (DumpFolder is not null && frameCounter % 300 == 299) DumpFrame(clock);
 
                 // Etwa alle 5 Sekunden prüfen, ob das Spiel gespeichert hat
                 if (++frameCounter % 300 == 0) WriteSramIfChanged();
@@ -344,8 +344,13 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
                 else
                     nextFrame += ticksPerFrame;
                 long now = clock.ElapsedTicks;
+                bool blockDone = _stats is not null && !fastForward && _stats.Add(now, nextFrame);
                 if (now - nextFrame > ticksPerFrame * 5) nextFrame = now; // zu weit hinterher -> neu anfangen
                 WaitUntil(clock, nextFrame);
+                if (_stats is null) continue;
+                if (blockDone) ReportStats();
+                if (blockDone || fastForward) _stats.Restart(clock.ElapsedTicks);
+                else _stats.NextFrame(clock.ElapsedTicks);
             }
 
             WriteSramIfChanged();
@@ -584,17 +589,36 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
 
     // ---------- Diagnose ----------
 
-    /// <summary>DEXHUB_DUMP=Ordner: alle 300 Bilder ein PNG und die gemessene Bildrate ausgeben.</summary>
+    /// <summary>
+    /// DEXHUB_DUMP=Ordner: alle 300 Bilder ein PNG und die gemessene Bildrate ausgeben.
+    /// DEXHUB_STATS=1: nur die Messwerte, ohne PNG.
+    /// </summary>
     private static readonly string? DumpFolder = Environment.GetEnvironmentVariable("DEXHUB_DUMP") is { Length: > 0 } dir ? dir : null;
-    private TimeSpan _lastDump;
+    private readonly FrameStats? _stats =
+        DumpFolder is not null || Environment.GetEnvironmentVariable("DEXHUB_STATS") == "1" ? new() : null;
     private int _dumpNumber;
+    private uint[] _dumpBuffer = [];
+    private Task? _dumpWriter;
 
-    private void DumpFrame(Stopwatch clock)
+    private void ReportStats()
     {
-        var elapsed = clock.Elapsed - _lastDump;
-        _lastDump = clock.Elapsed;
-        Log($"Diagnose: {300 / elapsed.TotalSeconds:0.0} Bilder/s, {_frontW}x{_frontH}");
-        if (_frontW > 0) MiniPng.Write(Path.Combine(DumpFolder!, $"{CoreName}-{++_dumpNumber:000}.png"), _front, _frontW, _frontH);
+        Log($"Diagnose: {_stats!.FramesPerSecond:0.0} Bilder/s, {_frontW}x{_frontH}, {_stats.Late} von {_stats.Frames} zu spät, längstes {_stats.LongestMs:0.0} ms");
+        if (DumpFolder is null || _frontW == 0 || _dumpWriter is { IsCompleted: false }) return;
+
+        // Nur die Kopie hier, das Packen dauert bei 4x länger als mehrere Bilder
+        int width, height;
+        lock (_frameLock)
+        {
+            (width, height) = (_frontW, _frontH);
+            if (_dumpBuffer.Length < width * height) _dumpBuffer = new uint[width * height];
+            Array.Copy(_front, _dumpBuffer, width * height);
+        }
+        var (pixels, path) = (_dumpBuffer, Path.Combine(DumpFolder, $"{CoreName}-{++_dumpNumber:000}.png"));
+        _dumpWriter = Task.Run(() =>
+        {
+            try { MiniPng.Write(path, pixels, width, height); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log("Diagnosebild: " + ex.Message); }
+        });
     }
 
     // ---------- Sicherung alle paar Minuten ----------
@@ -633,6 +657,22 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
     {
         lock (_frameLock)
             return _frontW > 0 && _frontH > 0 ? MiniPng.Shrink(_front, _frontW, _frontH, 320) : ([], 0, 0);
+    }
+
+    private (uint[] Pixels, int Width, int Height) _goodPreview = ([], 0, 0);
+    private long _nextPreview;
+
+    /// <summary>
+    /// Kurz vor einer Sicherung einmal pro Sekunde ein Vorschaubild zurücklegen: Gesichert wird gern in einer
+    /// Schwarzblende, und davon hätte man in der Auswahl nichts.
+    /// </summary>
+    private void RememberPreview()
+    {
+        long now = Stopwatch.GetTimestamp();
+        if (now < _nextPreview || now < _nextBackup - 5 * Stopwatch.Frequency) return;
+        _nextPreview = now + Stopwatch.Frequency;
+        var preview = BackupPreview();
+        if (MiniPng.ShowsSomething(preview.Pixels)) _goodPreview = preview;
     }
 
     /// <summary>
@@ -709,7 +749,9 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
     /// </remarks>
     private void BackupIfDue(Func<double> millisecondsLeft)
     {
-        if (BackupInterval <= TimeSpan.Zero || Stopwatch.GetTimestamp() < _nextBackup || _core is null) return;
+        if (BackupInterval <= TimeSpan.Zero || _core is null) return;
+        RememberPreview();
+        if (Stopwatch.GetTimestamp() < _nextBackup) return;
         if (_backupTook > SlowBackup && !IsQuietMoment()) return;
         if (_backupWriter is { IsCompleted: false }) return; // Platte noch beschäftigt: beim nächsten Bild wieder schauen
         _nextBackup = Stopwatch.GetTimestamp() + (long)(BackupInterval.TotalSeconds * Stopwatch.Frequency);
@@ -720,6 +762,8 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
         var took = Stopwatch.GetElapsedTime(start);
         // Gleich klein abgreifen: das volle Bild wäre bei 4x über 20 MB groß
         var preview = BackupPreview();
+        if (_goodPreview.Pixels.Length > 0 && !MiniPng.ShowsSomething(preview.Pixels)) preview = _goodPreview;
+        _goodPreview = ([], 0, 0);
         double left = millisecondsLeft(); // Zeit bis zum nächsten Bild; negativ = Bild kam zu spät
         _backupTook = took;
         _stillFrames = _flatFrames = 0;

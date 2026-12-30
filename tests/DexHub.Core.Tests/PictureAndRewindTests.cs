@@ -79,4 +79,39 @@ public sealed class PictureAndRewindTests
         for (int i = 0; i < pixels.Length; i++)
             Assert.Equal(i % w < w / 2 ? 0xFFFF0000 : 0xFF0000FF, pixels[i]);
     }
+
+    [Fact]
+    public void Schwarzblende_taugt_nicht_als_Vorschau()
+    {
+        var picture = new uint[320 * 264];
+        Assert.False(MiniPng.ShowsSomething([]));
+        Assert.False(MiniPng.ShowsSomething(picture));
+        picture[500] = 0xFF101010; // fast schwarz
+        Assert.False(MiniPng.ShowsSomething(picture));
+        picture[500] = 0xFFFFFFFF;
+        Assert.True(MiniPng.ShowsSomething(picture));
+    }
+
+    [Fact]
+    public void Diagnose_zaehlt_verspaetete_Bilder()
+    {
+        long ms = System.Diagnostics.Stopwatch.Frequency / 1000, now = 0, due = 0;
+        var stats = new FrameStats();
+        stats.Restart(0);
+        bool full = false;
+        for (int i = 0; i < FrameStats.BlockSize; i++)
+        {
+            due += 20 * ms;
+            now += i == 100 ? 50 * ms : 5 * ms; // Bild 100 braucht 50 ms und kommt 30 ms zu spät
+            Assert.False(full);
+            full = stats.Add(now, due);
+            now = Math.Max(now, due);
+            stats.NextFrame(now);
+        }
+        Assert.True(full);
+        // Bild 101 ist nach 55 ms fertig (fällig nach 40), Bild 102 nach 60 ms genau pünktlich
+        Assert.Equal(2, stats.Late);
+        Assert.Equal(50, stats.LongestMs, 1);
+        Assert.InRange(stats.FramesPerSecond, 49.9, 50.3);
+    }
 }
