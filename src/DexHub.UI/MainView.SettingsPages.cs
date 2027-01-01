@@ -261,6 +261,7 @@ public partial class MainView
         ("Speichern und Fotos", [HotkeyAction.SaveState, HotkeyAction.LoadState, HotkeyAction.PreviousStateSlot,
             HotkeyAction.NextStateSlot, HotkeyAction.Screenshot]),
         ("Bild und DS", [HotkeyAction.NextEffect, HotkeyAction.NextDsLayout, HotkeyAction.SwapDsScreens, HotkeyAction.Touch]),
+        ("Cheats", [HotkeyAction.CheatMenu]),
         ("Shiny-Jagd", [HotkeyAction.HuntPlus, HotkeyAction.HuntMinus]),
     ];
 

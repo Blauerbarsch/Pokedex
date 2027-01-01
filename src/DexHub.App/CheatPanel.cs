@@ -10,6 +10,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using DexHub.Core.Cheats;
 using DexHub.Core.Emulation;
+using DexHub.Core.Models;
 
 namespace DexHub.App;
 
@@ -26,7 +27,9 @@ public sealed class CheatPanel : Border
         public string? OpensGroup { get; init; }
         public required string Text { get; init; }
         public string Detail { get; init; } = "";
-        public bool IsHeader => Cheat is null && OpensGroup is null;
+        /// <summary>Öffnet die Eingabe für einen eigenen Cheat.</summary>
+        public bool Adds { get; init; }
+        public bool IsHeader => Cheat is null && OpensGroup is null && !Adds;
 
         private string _state = "";
         private bool _on;
@@ -47,6 +50,14 @@ public sealed class CheatPanel : Border
     private readonly TextBox _search = new() { Watermark = "Suchen, z. B. Geld, Meisterball, Mew" };
     private readonly ListBox _list = new() { Background = Brushes.Transparent, MinHeight = 60 };
     private readonly Button _off = new() { Content = "Alle ausschalten" };
+    private readonly Button _edit = new() { Content = "Bearbeiten", Margin = new Thickness(0, 0, 8, 0), IsVisible = false };
+    private readonly Control _browse, _form;
+    private readonly TextBlock _formTitle = new() { FontSize = 18, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White };
+    private readonly TextBlock _formProblem = new() { Foreground = Gold, TextWrapping = TextWrapping.Wrap, IsVisible = false };
+    private readonly TextBox _name = new() { Watermark = "Name, z. B. Unendlich Geld", MaxLength = 80 };
+    private readonly TextBox _code = new() { AcceptsReturn = true, MinHeight = 140, MaxHeight = 320, FontFamily = new FontFamily("Consolas, DejaVu Sans Mono, Menlo, monospace") };
+    private readonly Button _delete = new() { Content = "Löschen", Margin = new Thickness(0, 0, 8, 8) };
+    private Cheat? _editing;
     private string? _group;
     private bool _building;
 
@@ -70,7 +81,7 @@ public sealed class CheatPanel : Border
         ScrollViewer.SetHorizontalScrollBarVisibility(_list, ScrollBarVisibility.Disabled);
         _list.Tapped += (_, e) => { if ((e.Source as Visual)?.DataContextOf<Row>() is { } row) Activate(row); };
 
-        var buttons = new WrapPanel { Children = { _off, close } };
+        var buttons = new WrapPanel { Children = { _edit, _off, close } };
         _off.Margin = new Thickness(0, 0, 8, 0);
         var help = new TextBlock
         {
@@ -81,7 +92,12 @@ public sealed class CheatPanel : Border
         var top = new StackPanel { Spacing = 10, Margin = new Thickness(0, 0, 0, 10), Children = { _title, _search } };
         DockPanel.SetDock(top, Dock.Top);
         DockPanel.SetDock(bottom, Dock.Bottom);
-        Child = new DockPanel { Children = { top, bottom, _list } };
+        _browse = new DockPanel { Children = { top, bottom, _list } };
+        _form = CreateForm();
+        Child = new Panel { Children = { _browse, _form } };
+        _list.SelectionChanged += (_, _) => _edit.IsVisible = (_list.SelectedItem as Row)?.Cheat?.Group == OwnCheats.Group;
+        _edit.Click += (_, _) => { if ((_list.SelectedItem as Row)?.Cheat is { } cheat) OpenForm(cheat); };
+        session.OwnCheatsChanged += problem => Dispatcher.UIThread.Post(() => OwnSaved(problem));
 
         session.CheatDone += (id, problem) => Dispatcher.UIThread.Post(() => ShowResult(id, problem));
         session.MenuPressed += key => Dispatcher.UIThread.Post(() => { if (IsVisible) Press(key); });
@@ -104,12 +120,95 @@ public sealed class CheatPanel : Border
         return new DockPanel { Background = Brushes.Transparent, Children = { state, texts } };
     }
 
+    // ---------- Eigene Cheats ----------
+
+    private Platform Platform => _session.Game.Info.Platform;
+    private List<Cheat> Own => _session.Cheats?.Cheats.Where(c => c.Group == OwnCheats.Group).ToList() ?? [];
+
+    private StackPanel CreateForm()
+    {
+        var save = new Button { Content = "Speichern und einschalten", Margin = new Thickness(0, 0, 8, 8) };
+        var cancel = new Button { Content = "Abbrechen", Margin = new Thickness(0, 0, 8, 8) };
+        save.Click += (_, _) => SaveForm();
+        cancel.Click += (_, _) => CloseForm();
+        _delete.Click += (_, _) => _session.RequestOwnCheats([.. Own.Where(c => c.Id != _editing?.Id)], null);
+        return new StackPanel
+        {
+            Spacing = 10, IsVisible = false, VerticalAlignment = VerticalAlignment.Top,
+            Children =
+            {
+                _formTitle, _name, _code,
+                new TextBlock { Text = OwnCheats.FormatHint(Platform), Foreground = Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap },
+                new TextBlock
+                {
+                    Text = "Codes gelten meist nur für eine Sprache und Fassung des Spiels. Ein falscher kann es abstürzen lassen.",
+                    Foreground = Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap,
+                },
+                _formProblem,
+                new WrapPanel { Children = { save, cancel, _delete } },
+            },
+        };
+    }
+
+    private void OpenForm(Cheat? cheat)
+    {
+        _editing = cheat;
+        _formTitle.Text = cheat is null ? "Eigener Cheat" : "Cheat bearbeiten";
+        // Aus einer erfolglosen Suche heraus ist das Gesuchte schon der Name
+        _name.Text = cheat?.Name ?? _search.Text?.Trim() ?? "";
+        _code.Text = cheat?.Code is { } code ? OwnCheats.ToLines(Platform, code) : "";
+        _delete.IsVisible = cheat is not null;
+        _formProblem.IsVisible = false;
+        (_browse.IsVisible, _form.IsVisible) = (false, true);
+        (_name.Text.Length == 0 ? _name : _code).Focus();
+    }
+
+    private void CloseForm()
+    {
+        (_browse.IsVisible, _form.IsVisible) = (true, false);
+        Build();
+        _search.Focus();
+    }
+
+    private void SaveForm()
+    {
+        var name = _name.Text?.Trim() ?? "";
+        var (code, problem) = OwnCheats.Normalize(Platform, _code.Text ?? "");
+        var others = Own.Where(c => c.Id != _editing?.Id).ToList();
+        if (name.Length == 0) problem = "Gib dem Cheat noch einen Namen.";
+        else if (others.Any(c => c.Name == name)) problem = "Einen eigenen Cheat mit diesem Namen gibt es schon.";
+        else if (_session.Cheats is { NeedsRestart: true, GameId: "" }) problem = "DexHub kann die Kennung dieser Spieldatei nicht lesen, deshalb gehen hier keine Cheats.";
+        if (problem is not null) { ShowFormProblem(problem); return; }
+
+        var cheat = OwnCheats.Create(name, code!);
+        int at = _editing is null ? -1 : Own.FindIndex(c => c.Id == _editing.Id);
+        others.Insert(at < 0 ? others.Count : at, cheat);
+        _session.RequestOwnCheats(others, cheat.Id);
+    }
+
+    private void ShowFormProblem(string problem)
+    {
+        _formProblem.Text = problem;
+        _formProblem.IsVisible = true;
+    }
+
+    private void OwnSaved(string? problem)
+    {
+        if (!_form.IsVisible) return;
+        if (problem is not null) { ShowFormProblem(problem); return; }
+        _building = true;
+        _search.Text = "";
+        _building = false;
+        _group = Own.Count > 0 ? OwnCheats.Group : null;
+        CloseForm();
+    }
+
     // ---------- Öffnen ----------
 
     public void Open()
     {
         _group = null;
-        _result.IsVisible = false;
+        (_browse.IsVisible, _form.IsVisible) = (true, false);
         _building = true;
         _search.Text = "";
         _building = false;
@@ -141,11 +240,16 @@ public sealed class CheatPanel : Border
 
         var visible = Visible(list, filter, out var title, out bool tooMany);
         rows.AddRange(visible.Select(c => CheatRow(c, enabled, showGroup: filter.Length > 0)));
+        bool canAdd = list is not null && OwnCheats.IsSupported(Platform);
+        var add = new Row { Text = "+ Eigenen Cheat eingeben", Adds = true };
+        if (canAdd && (_group == OwnCheats.Group || filter.Length > 0 && rows.Count == 0)) rows.Add(add);
         if (tooMany) note = $"Nur die ersten {MaxResults} Treffer. Tippe mehr ein, um weiter einzugrenzen.";
         if (filter.Length == 0 && _group is null && list is not null)
         {
-            var groups = list.Cheats.Where(c => !c.Master && c.Group != CheatCatalog.KnownGroup).GroupBy(c => c.Group).ToList();
-            if (groups.Count > 0 && rows.Count > 0) rows.Add(new Row { Text = "Weitere" });
+            var groups = list.Cheats.Where(c => !c.Master && c.Group != CheatCatalog.KnownGroup).GroupBy(c => c.Group)
+                .OrderBy(g => g.Key == OwnCheats.Group ? 0 : 1).ToList();
+            if (rows.Count > 0 && (canAdd || groups.Count > 0)) rows.Add(new Row { Text = "Weitere" });
+            if (canAdd) rows.Add(add);
             foreach (var g in groups)
             {
                 int on = g.Count(c => enabled.Contains(c.Id));
@@ -198,6 +302,12 @@ public sealed class CheatPanel : Border
     /// <summary>Tastatur, solange das Menü offen ist. false = nicht verbraucht, geht ans Suchfeld.</summary>
     public bool HandleKey(Key key)
     {
+        if (_form.IsVisible)
+        {
+            if (key != Key.Escape) return false; // alles andere gehört den Textfeldern
+            CloseForm();
+            return true;
+        }
         switch (key)
         {
             case Key.Up: Press(MenuKey.Up); return true;
@@ -214,6 +324,11 @@ public sealed class CheatPanel : Border
 
     private void Press(MenuKey key)
     {
+        if (_form.IsVisible)
+        {
+            if (key == MenuKey.Close) CloseForm();
+            return;
+        }
         switch (key)
         {
             case MenuKey.Up: Move(-1); break;
@@ -241,7 +356,8 @@ public sealed class CheatPanel : Border
 
     private void Activate(Row row)
     {
-        if (row.OpensGroup is { } group) { _group = group; Build(); }
+        if (row.Adds) OpenForm(null);
+        else if (row.OpensGroup is { } group) { _group = group; Build(); }
         else if (row.Cheat is { } cheat) _session.RequestCheat(cheat.Id, !_session.EnabledCheats.Contains(cheat.Id));
     }
 

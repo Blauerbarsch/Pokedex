@@ -526,6 +526,7 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
 
     private volatile CheatEngine? _cheats;
     private readonly ConcurrentQueue<(string? Id, bool On)> _cheatRequests = new();
+    private readonly ConcurrentQueue<(IReadOnlyList<Cheat> Own, string? TurnOn)> _ownCheatRequests = new();
 
     /// <summary>Alle Cheats dieses Spiels, null solange das Spiel noch lädt.</summary>
     public CheatList? Cheats => _cheats?.List;
@@ -536,7 +537,12 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
     /// <summary>Ein Cheat wurde umgeschaltet oder ausgeführt: Kennung und Grund, warum es nicht ging (sonst null).</summary>
     public event Action<string, string?>? CheatDone;
 
+    /// <summary>Eigene Cheats wurden gespeichert: Grund, falls es nicht ging.</summary>
+    public event Action<string?>? OwnCheatsChanged;
+
     public void RequestCheat(string id, bool on) => _cheatRequests.Enqueue((id, on));
+    /// <summary>Die Liste der eigenen Cheats ersetzen (neu, geändert oder gelöscht).</summary>
+    public void RequestOwnCheats(IReadOnlyList<Cheat> own, string? turnOn) => _ownCheatRequests.Enqueue((own, turnOn));
     public void RequestCheatsOff() => _cheatRequests.Enqueue((null, false));
 
     /// <summary>Vor dem Laden: Citra und Dolphin lesen ihre Cheat-Datei beim Spielstart.</summary>
@@ -545,6 +551,8 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
         try
         {
             var list = CheatCatalog.Load(Game);
+            if (OwnCheats.Read(AppSettings.ActiveProfile, Game.RomPath) is { Count: > 0 } own)
+                list = new CheatList([.. list.Cheats, .. own], list.Note, list.NeedsRestart) { GameId = list.GameId };
             _cheats = new CheatEngine(list, Game.Info.Platform, CheatStore.Read(AppSettings.ActiveProfile, Game.RomPath));
             WriteCheatFile();
         }
@@ -575,6 +583,23 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
 
     private void HandleCheatRequests()
     {
+        while (_cheats is { } cheats && _core is not null && _ownCheatRequests.TryDequeue(out var change))
+        {
+            string? problem = null;
+            try
+            {
+                BackupBeforeFirstCheat();
+                OwnCheats.Write(AppSettings.ActiveProfile, Game.RomPath, change.Own);
+                cheats.ReplaceOwn(_core, change.Own, change.TurnOn);
+                CheatStore.Write(AppSettings.ActiveProfile, Game.RomPath, cheats.Enabled);
+                WriteCheatFile();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                problem = "Nicht gespeichert: " + ex.Message;
+            }
+            OwnCheatsChanged?.Invoke(problem);
+        }
         while (_cheats is { } cheats && _core is not null && _cheatRequests.TryDequeue(out var request))
         {
             string? problem = null;

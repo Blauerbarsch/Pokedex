@@ -28,10 +28,14 @@ public static class CheatFiles
     /// <summary>Die Kennung stammt aus der Spieldatei und wird zum Dateinamen.</summary>
     private static bool IsSafeId(string id) => id.Length is 6 or 16 && id.All(char.IsAsciiLetterOrDigit);
 
-    private static IEnumerable<string> CodeLines(Cheat cheat)
+    private static IEnumerable<string> CodeLines(Cheat cheat) => Lines(cheat.Code!.Split('+'));
+
+    /// <summary>Je zwei Hälften eine Zeile; verschlüsselte Action-Replay-Codes (mit Bindestrich) stehen allein, Dolphin entschlüsselt sie.</summary>
+    internal static IEnumerable<string> Lines(string[] words)
     {
-        var words = cheat.Code!.Split('+');
-        for (int i = 0; i + 1 < words.Length; i += 2) yield return words[i] + " " + words[i + 1];
+        for (int i = 0; i < words.Length; i++)
+            if (words[i].Contains('-')) yield return words[i];
+            else if (i + 1 < words.Length) yield return words[i] + " " + words[++i];
     }
 
     private static string Name(Cheat cheat) => Mark + cheat.Name.Replace('[', '(').Replace(']', ')').Replace('$', ' ');

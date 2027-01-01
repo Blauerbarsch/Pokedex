@@ -27,7 +27,7 @@ Kein RetroArch, keine Zusatzprogramme: einfach starten, ROM-Ordner wählen, spie
 - **Upscaling:** pro Konsole wählbar: Kanten glätten (xBR), gleichmäßige Pixel, Röhrenfernseher (CRT), Scanlines, LCD-Raster;
   höhere innere Auflösung für N64, GameCube/Wii, 3DS und DS
 - **Zurückspulen** (Tabulator / LT halten) bei Game Boy, Color und Advance, bis zu 30 Sekunden
-- **Cheats:** F1 oder linken Stick drücken öffnet im Spiel das Cheatmenü mit den bekannten Cheats der jeweiligen Edition und Suche (GameCube und 3DS: wirken ab dem nächsten Spielstart)
+- **Cheats:** F1 oder linken Stick drücken öffnet im Spiel das Cheatmenü mit den bekannten Cheats der jeweiligen Edition; fehlt einer, gibst du ihn dort selbst ein (GameCube und 3DS: wirken ab dem nächsten Spielstart)
 - **Fotos:** F12 speichert das Spielbild, Galerie per Rechtsklick auf das Spiel
 - **Sicherung beim Spielen:** alle 5 Minuten, die letzten 10 pro Spiel mit Vorschaubild
 - **Automatische Sicherung:** alle Spielstände regelmäßig als ZIP in einen Ordner deiner Wahl (z. B. NAS)

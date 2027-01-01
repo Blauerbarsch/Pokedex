@@ -385,4 +385,60 @@ public sealed class CheatTests : IDisposable
         Assert.Equal(MenuKey.Up, MenuKeys.From(new InputSnapshot(0, LeftY: -30000)));
         Assert.Equal(MenuKey.PageDown, MenuKeys.From(new InputSnapshot(1 << (int)JoypadButton.R)));
     }
+
+    // ---------- Eigene Cheats ----------
+
+    [Theory]
+    [InlineData(Platform.GameBoy, "019947d3\n 919948D3 ", "019947D3+019948D3")]
+    [InlineData(Platform.GameBoyColor, "00A-17B-C49", "00A-17B-C49")]
+    [InlineData(Platform.GameBoyAdvance, "82025838 423F\r\n82025840 000F", "82025838+423F+82025840+000F")]
+    [InlineData(Platform.GameBoyAdvance, "117279A985478753", "117279A9+85478753")]
+    [InlineData(Platform.NintendoDS, "94000130 FFFB0000\nD2000000 00000000", "94000130+FFFB0000+D2000000+00000000")]
+    [InlineData(Platform.NintendoDS, "94000130+FFFB0000+D2000000+00000000", "94000130+FFFB0000+D2000000+00000000")]
+    [InlineData(Platform.Nintendo64, "811720D6 9999\n811720D8 9999", "811720D6 9999+811720D8 9999")]
+    [InlineData(Platform.GameCube, "0M4B-MYCV-ZJ6NM\nANYW-Z1ER-37JA3", "0M4B-MYCV-ZJ6NM+ANYW-Z1ER-37JA3")]
+    public void EigeneCodesWerdenVerstanden(Platform platform, string input, string expected)
+    {
+        var (code, problem) = OwnCheats.Normalize(platform, input);
+        Assert.Null(problem);
+        Assert.Equal(expected, code);
+        Assert.Equal(expected, OwnCheats.Normalize(platform, OwnCheats.ToLines(platform, code!)).Code); // Bearbeiten ändert nichts
+    }
+
+    [Theory]
+    [InlineData(Platform.GameBoy, "")]
+    [InlineData(Platform.GameBoy, "01XX47D3")]
+    [InlineData(Platform.GameBoy, "019947D3\n00A-17B-C49")]
+    [InlineData(Platform.NintendoDS, "82025838 423F")]
+    [InlineData(Platform.NintendoDS, "Unendlich Geld")]
+    [InlineData(Platform.Nintendo3DS, "0M4B-MYCV-ZJ6NM")]
+    public void UnbrauchbareCodesWerdenErklaert(Platform platform, string input)
+    {
+        var (code, problem) = OwnCheats.Normalize(platform, input);
+        Assert.Null(code);
+        Assert.NotNull(problem);
+    }
+
+    [Fact]
+    public void EigeneCheatsKommenDazuUndVerschwindenWieder()
+    {
+        var core = new FakeCore();
+        var engine = new CheatEngine(new([Code("A", "1")], "Hinweis"), Platform.GameBoyAdvance, ["A"]);
+        engine.Start(core);
+        var mine = OwnCheats.Create("Meiner", "2+3");
+        engine.ReplaceOwn(core, [mine], mine.Id);
+        Assert.Equal(["reset", "0:True:1", "1:True:2+3"], core.Calls.TakeLast(3));
+        Assert.Equal("Hinweis", engine.List.Note);
+        engine.ReplaceOwn(core, [], null);
+        Assert.Equal(["reset", "0:True:1"], core.Calls.TakeLast(2));
+        Assert.Equal(["A"], engine.Enabled);
+        Assert.Single(engine.List.Cheats);
+    }
+
+    [Fact]
+    public void VerschluesselteCodesGehenUnveraendertAnDolphin()
+    {
+        var text = CheatFiles.Dolphin("", [OwnCheats.Create("Geld", "0M4B-MYCV-ZJ6NM+ANYW-Z1ER-37JA3")]);
+        Assert.Equal("[ActionReplay]\n$DexHub: Geld\n0M4B-MYCV-ZJ6NM\nANYW-Z1ER-37JA3\n[ActionReplay_Enabled]\n$DexHub: Geld\n", text);
+    }
 }

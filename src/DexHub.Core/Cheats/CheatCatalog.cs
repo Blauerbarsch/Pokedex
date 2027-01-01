@@ -41,7 +41,7 @@ public static class CheatCatalog
         cheats = Order(cheats);
 
         bool restart = platform is Platform.GameCube or Platform.Wii or Platform.Nintendo3DS;
-        if (!cheats.Any(c => !c.Master)) return new([], NothingFound(platform), restart);
+        if (!cheats.Any(c => !c.Master)) return new([], NothingFound(platform), restart) { GameId = id?.Id ?? "" };
         if (platform == Platform.GameBoyAdvance)
             note = (note + " Ausgeschaltete Codes wirken bei manchen Spielen bis zum nächsten Spielstart nach.").Trim();
         return new(cheats, note, restart) { GameId = id?.Id ?? "" };

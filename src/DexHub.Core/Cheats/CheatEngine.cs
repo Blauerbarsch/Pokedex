@@ -7,6 +7,7 @@ namespace DexHub.Core.Cheats;
 /// </summary>
 public sealed class CheatEngine(CheatList list, Platform platform, IEnumerable<string> enabled)
 {
+    private CheatList list = list; // eigene Cheats können im Spiel dazukommen
     private readonly HashSet<string> _enabled = [.. enabled.Where(id => list.Find(id) is { Once: false, Master: false })];
     private Cheat[] _everyFrame = [];
 
@@ -35,9 +36,22 @@ public sealed class CheatEngine(CheatList list, Platform platform, IEnumerable<s
         return true;
     }
 
+    /// <summary>Eigene Cheats austauschen; <paramref name="turnOn"/> ist danach an (der gerade eingegebene).</summary>
+    public void ReplaceOwn(ICheatCore core, IEnumerable<Cheat> own, string? turnOn)
+    {
+        bool before = HasCodes;
+        list = new CheatList([.. list.Cheats.Where(c => c.Group != OwnCheats.Group), .. own], list.Note, list.NeedsRestart) { GameId = list.GameId };
+        _enabled.RemoveWhere(id => list.Find(id) is null);
+        if (turnOn is not null && list.Find(turnOn) is not null) _enabled.Add(turnOn);
+        Publish();
+        if (!list.NeedsRestart && (before || HasCodes)) ApplyCodes(core);
+    }
+
+    private bool HasCodes => _enabled.Any(id => list.Find(id)?.Code is not null);
+
     public void Clear(ICheatCore core)
     {
-        bool codes = _enabled.Any(id => list.Find(id)?.Code is not null);
+        bool codes = HasCodes;
         _enabled.Clear();
         Publish();
         if (codes && !list.NeedsRestart) ApplyCodes(core);
