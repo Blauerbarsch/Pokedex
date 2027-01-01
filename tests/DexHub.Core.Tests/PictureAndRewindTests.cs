@@ -137,4 +137,23 @@ public sealed class PictureAndRewindTests
             for (int x = 0; x < width; x++)
                 Assert.Equal(source[(height - 1 - y) * width + x] | 0xFF000000, result[y * width + x]);
     }
+
+    [Theory]
+    [InlineData("opengl", null, null)]      // schwarze Punkte: zurück zum Standard
+    [InlineData("opengl", "1", null)]
+    [InlineData("opengl", "4", "compute")]  // von Hand höher aufgelöst: Auflösung behalten
+    [InlineData("software", null, "software")]
+    public void Alte_DS_Einstellung_wird_einmal_umgestellt(string renderer, string? scale, string? expected)
+    {
+        var options = new Dictionary<string, string> { ["melonds_render_mode"] = renderer };
+        if (scale is not null) options["melonds_opengl_resolution"] = scale;
+        var settings = new DexHub.Core.Settings.AppSettings { CoreOptions = { ["melondsds_libretro"] = options } };
+
+        settings.Upgrade();
+        Assert.Equal(expected, options.GetValueOrDefault("melonds_render_mode"));
+
+        options["melonds_render_mode"] = "opengl"; // danach bewusst gewählt: bleibt
+        settings.Upgrade();
+        Assert.Equal("opengl", options["melonds_render_mode"]);
+    }
 }

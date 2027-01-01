@@ -8,9 +8,8 @@ namespace DexHub.Core.Libretro;
 /// </summary>
 public static partial class InternalResolution
 {
-    private const string N64 = "mupen64plus-43screensize", GameCube = "dolphin_efb_scale", N3ds = "citra_resolution_factor",
-        DsScale = "melonds_opengl_resolution";
-    public const string DsRenderer = "melonds_render_mode", DsCompute = "compute", DsOpenGl = "opengl";
+    private const string N64 = "mupen64plus-43screensize", GameCube = "dolphin_efb_scale", N3ds = "citra_resolution_factor";
+    public const string DsScale = "melonds_opengl_resolution", DsRenderer = "melonds_render_mode", DsCompute = "compute", DsOpenGl = "opengl";
 
     public static readonly string[] Keys = [N64, GameCube, N3ds, DsScale, DsRenderer];
 
