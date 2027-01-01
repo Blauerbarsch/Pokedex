@@ -255,7 +255,14 @@ public partial class GameWindow : Window
         // Geänderte Emulator-Optionen an den laufenden Core weitergeben
         var oldOptions = _settings.CoreOptions.GetValueOrDefault(_session.CoreName) ?? [];
         foreach (var (key, value) in fresh.CoreOptions.GetValueOrDefault(_session.CoreName) ?? [])
-            if (oldOptions.GetValueOrDefault(key) != value) _session.RequestOptionChange(key, value);
+        {
+            if (oldOptions.GetValueOrDefault(key) == value) continue;
+            // Zeichner und innere Auflösung nicht mitten im Spiel wechseln: Das Bild bliebe sonst stehen
+            if (InternalResolution.Keys.Contains(key)) ShowOsd("Gilt ab dem nächsten Start des Spiels");
+            else _session.RequestOptionChange(key, value);
+        }
+        if (fresh.VideoFor(_platform).InternalScale != Video.InternalScale)
+            ShowOsd("Innere Auflösung gilt ab dem nächsten Start des Spiels");
 
         _settings = fresh;
         Input.SdlGamepad.Instance.Settings = fresh.Input;
@@ -297,6 +304,11 @@ public partial class GameWindow : Window
                 updated = _session.CopyFrame(ref _lastFrameId, fb.Address, fb.RowBytes, w, h);
 
             ArrangeScreens(w, h, updated);
+            if (!_checkedScale)
+            {
+                _checkedScale = true;
+                DispatcherTimer.RunOnce(CheckInternalScale, TimeSpan.FromSeconds(4)); // erst nach den Meldungen zum Start
+            }
             if (updated)
             {
                 ScreenA.InvalidateVisual();
@@ -306,6 +318,16 @@ public partial class GameWindow : Window
         }
 
         RequestAnimationFrame(OnAnimationFrame);
+    }
+
+    private bool _checkedScale;
+
+    /// <summary>Beim DS einmal nachsehen, ob die gewählte innere Auflösung ankommt, und sonst sagen, woran es liegt.</summary>
+    private void CheckInternalScale()
+    {
+        if (_closed || _platform != GamePlatform.NintendoDS || _session.InternalScale <= 1 || _session.FrameSize.Width > 256) return;
+        ShowOsd($"Innere Auflösung {_session.InternalScale}x wirkt nicht: In den Emulator-Optionen ist von Hand „software“ oder 1x eingestellt. " +
+                "Wähle die innere Auflösung unter „Bild“ neu, dann gilt sie wieder.");
     }
 
     /// <summary>DS-Spiele liefern beide Bildschirme übereinander (z. B. 256×384). Dann teilen wir auf.</summary>
@@ -395,9 +417,7 @@ public partial class GameWindow : Window
 
         _screens = screens;
 
-        // Hoch aufgelöste Bilder (3D-Konsolen) sind keine Pixelgrafik: dort nur weich verkleinern oder vergrößern
-        bool pixelArt = a.Width <= 400;
-        var filter = pixelArt ? video.ActiveFilter : PixelFilter.Smooth;
+        var filter = video.FilterFor(a.Width, screens[0].Dest.Width * RenderScaling);
         bool crt = video.Effect == OverlayEffect.Crt;
         bool shader = crt || filter is PixelFilter.Even or PixelFilter.Xbr;
         Shaders.IsVisible = shader;

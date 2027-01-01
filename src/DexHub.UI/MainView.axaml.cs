@@ -1659,7 +1659,7 @@ public partial class MainView : UserControl
         VideoPanel.Children.Clear();
         VideoPanel.Children.Add(new TextBlock
         {
-            Text = "Einstellungen pro Konsole. Änderungen wirken sofort, auch im laufenden Spiel. " +
+            Text = "Einstellungen pro Konsole. Änderungen wirken sofort, auch im laufenden Spiel (innere Auflösung: ab dem nächsten Start). " +
                    "Im Spiel: F4 = Bildeffekt wechseln, F2 = DS-Anordnung, F3 = DS-Bildschirme tauschen " +
                    "(änderbar im Tab Steuerung).",
             TextWrapping = TextWrapping.Wrap,
@@ -1689,9 +1689,17 @@ public partial class MainView : UserControl
                             // Sonst ginge ein früher von Hand gesetzter Wert vor
                             if (_settings.CoreOptions.TryGetValue(CoreCatalog.Cores[platform], out var own))
                                 foreach (var key in InternalResolution.Keys) own.Remove(key);
+                            Avalonia.Threading.Dispatcher.UIThread.Post(BuildVideoPanel); // die Emulator-Optionen darunter zeigen sonst noch den alten Wert
                         })));
             }
 
+            if (!Host.IsMobile && platform == GamePlatform.NintendoDS)
+                content.Children.Add(new TextBlock
+                {
+                    Text = "Kanten glätten wirkt am stärksten bei 1x. Ab 2x sind 3D-Kanten schon feiner, dort ändert der Filter nur noch wenig.",
+                    TextWrapping = TextWrapping.Wrap,
+                    Opacity = 0.6,
+                });
             content.Children.Add(LabeledRow("Skalierung",
                 Choice(VideoSettings.ScalingLabels, (int)video.Scaling, i => video.Scaling = (ScalingMode)i)));
             content.Children.Add(LabeledRow("Bildeffekt",
@@ -1753,8 +1761,10 @@ public partial class MainView : UserControl
             var current = _settings.CoreOptions.GetValueOrDefault(coreName) ?? [];
             foreach (var def in definitions.Where(d => d.Values.Length >= 2))
             {
-                var values = def.Values;
-                int index = Math.Max(0, Array.IndexOf(values, current.GetValueOrDefault(def.Key, values[0])));
+                var values = InternalResolution.Offered(def.Key, def.Values);
+                var chosen = current.GetValueOrDefault(def.Key, values[0]);
+                if (!values.Contains(chosen) && def.Values.Contains(chosen)) chosen = InternalResolution.DsCompute;
+                int index = Math.Max(0, Array.IndexOf(values, chosen));
                 var box = new ComboBox { ItemsSource = values, SelectedIndex = index, Width = 260 };
                 box.SelectionChanged += (_, _) =>
                 {
