@@ -15,7 +15,7 @@ public partial class MainView
         // Android: Updates kommen über die APK, nicht über den Knopf im Programm
         if (Host.IsMobile)
         {
-            UpdatesExpander.IsVisible = false;
+            UpdatesCard.IsVisible = false;
             return;
         }
 

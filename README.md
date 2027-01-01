@@ -121,7 +121,7 @@ F3 = DS-Bildschirme tauschen, F4 = Bildeffekt, F11 = Vollbild.
    ```bash
    dotnet run --project src/DexHub.App
    ```
-5. Im Programm unter **Einstellungen** den ROM-Ordner wählen.
+5. Im Programm unter **Einstellungen → Allgemein** den ROM-Ordner wählen.
 
 Tests laufen mit `dotnet test`.
 
