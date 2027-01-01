@@ -114,7 +114,7 @@ public partial class MainView : UserControl
     {
         if (string.IsNullOrWhiteSpace(_settings.RomFolder))
         {
-            SetStatus("Bitte zuerst unter „Einstellungen“ einen ROM-Ordner wählen.");
+            SetStatus("Bitte zuerst in den Einstellungen einen ROM-Ordner wählen.");
             return;
         }
 
@@ -158,6 +158,7 @@ public partial class MainView : UserControl
         RebuildDex();
         BuildTradePanel();
         BuildBankPanel();
+        if (_videoPlatform is null) BuildVideoPanel(); // jetzt steht fest, welche Konsolen benutzt werden
         SetStatus($"{_games.Count} Spiel(e) gefunden.");
 
         // Automatischer Test: bestimmte Seite zeigen
@@ -1253,14 +1254,6 @@ public partial class MainView : UserControl
     {
         RomFolderBox.Text = _settings.RomFolder;
 
-        var lines = Enum.GetValues<GamePlatform>()
-            .Where(p => p != GamePlatform.Unknown)
-            .Select(p => (p.DisplayName() + ":").PadRight(20) + (
-                !CoreCatalog.IsPlatformSupported(p) ? "kommt später"
-                : CoreCatalog.FindCore(p) is not null ? $"✓ {CoreCatalog.Cores[p]}"
-                : $"✗ {CoreCatalog.Cores[p]} fehlt"));
-        CoreStatusText.Text = string.Join("\n", lines);
-
         VolumeSlider.Value = _settings.Volume;
         VolumeText.Text = $"{_settings.Volume} %";
         FastForwardBox.SelectedIndex = Math.Max(0, Array.IndexOf(FastForwardSpeeds, _settings.FastForwardSpeed));
@@ -1270,10 +1263,7 @@ public partial class MainView : UserControl
         FastForwardModeBox.SelectedIndex = (int)_settings.FastForwardMode;
         BuildControlsPanel();
 
-        FoldersText.Text =
-            $"Spielstände: {AppSettings.SavesFolder}\n" +
-            $"Schnellspeicherungen: {AppSettings.StatesFolder}\n" +
-            $"BIOS/Firmware (optional): {AppSettings.SystemFolder}";
+        BuildFoldersPanel();
     }
 
     private static readonly int[] FastForwardSpeeds = [2, 3, 4, 8, 0];
@@ -1625,6 +1615,7 @@ public partial class MainView : UserControl
         BuildTradePanel();
         BuildBankPanel();
         UpdateProfileBadge();
+        BuildFoldersPanel(); // jeder Benutzer hat eigene Ordner
         SetStatus($"Benutzer gewechselt: {profile}");
     }
 
@@ -1647,155 +1638,6 @@ public partial class MainView : UserControl
         SwitchProfile(name);
     }
 
-
-    // =====================================================================
-    // Bild-Einstellungen pro Konsole
-    // =====================================================================
-
-    private readonly HashSet<GamePlatform> _expandedVideoSections = [];
-
-    private void BuildVideoPanel()
-    {
-        VideoPanel.Children.Clear();
-        VideoPanel.Children.Add(new TextBlock
-        {
-            Text = "Einstellungen pro Konsole. Änderungen wirken sofort, auch im laufenden Spiel (innere Auflösung: ab dem nächsten Start). " +
-                   "Im Spiel: F4 = Bildeffekt wechseln, F2 = DS-Anordnung, F3 = DS-Bildschirme tauschen " +
-                   "(änderbar im Tab Steuerung).",
-            TextWrapping = TextWrapping.Wrap,
-            Opacity = 0.8,
-        });
-
-        foreach (var platform in CoreCatalog.Cores.Keys)
-        {
-            var video = _settings.VideoFor(platform);
-            var content = new StackPanel { Spacing = 10 };
-
-            if (Host.IsMobile)
-            {
-                var smooth = new CheckBox { Content = "Weichzeichnen (aus = scharfe Pixel wie im Original)", IsChecked = video.Smooth };
-                smooth.IsCheckedChanged += (_, _) => { video.Smooth = smooth.IsChecked == true; SaveAndApply(); };
-                content.Children.Add(LabeledRow("Pixel", smooth));
-            }
-            else
-            {
-                content.Children.Add(LabeledRow("Upscaling",
-                    Choice(VideoSettings.FilterLabels, (int)video.ActiveFilter, i => video.ActiveFilter = (PixelFilter)i)));
-                if (InternalResolution.Supports(CoreCatalog.Cores[platform]))
-                    content.Children.Add(LabeledRow("Innere Auflösung (ab dem nächsten Start)",
-                        Choice(VideoSettings.InternalScaleLabels, Math.Max(0, Array.IndexOf(VideoSettings.InternalScales, video.InternalScale)), i =>
-                        {
-                            video.InternalScale = VideoSettings.InternalScales[i];
-                            // Sonst ginge ein früher von Hand gesetzter Wert vor
-                            if (_settings.CoreOptions.TryGetValue(CoreCatalog.Cores[platform], out var own))
-                                foreach (var key in InternalResolution.Keys) own.Remove(key);
-                            Avalonia.Threading.Dispatcher.UIThread.Post(BuildVideoPanel); // die Emulator-Optionen darunter zeigen sonst noch den alten Wert
-                        })));
-            }
-
-            if (!Host.IsMobile && platform == GamePlatform.NintendoDS)
-                content.Children.Add(new TextBlock
-                {
-                    Text = "Kanten glätten wirkt am stärksten bei 1x. Ab 2x sind 3D-Kanten schon feiner, dort ändert der Filter nur noch wenig.",
-                    TextWrapping = TextWrapping.Wrap,
-                    Opacity = 0.6,
-                });
-            content.Children.Add(LabeledRow("Skalierung",
-                Choice(VideoSettings.ScalingLabels, (int)video.Scaling, i => video.Scaling = (ScalingMode)i)));
-            content.Children.Add(LabeledRow("Bildeffekt",
-                Choice(VideoSettings.EffectLabels, (int)video.Effect, i => video.Effect = (OverlayEffect)i)));
-
-            if (platform == GamePlatform.NintendoDS)
-            {
-                content.Children.Add(LabeledRow("Bildschirm-Anordnung",
-                    Choice(VideoSettings.DsLayoutLabels, (int)video.DsLayout, i => video.DsLayout = (DsLayout)i)));
-                var swap = new CheckBox { Content = "Oberen und unteren Bildschirm tauschen", IsChecked = video.DsSwapScreens };
-                swap.IsCheckedChanged += (_, _) => { video.DsSwapScreens = swap.IsChecked == true; SaveAndApply(); };
-                content.Children.Add(LabeledRow("Tauschen", swap));
-            }
-
-            content.Children.Add(BuildCoreOptionsExpander(CoreCatalog.Cores[platform]));
-
-            var section = new Expander
-            {
-                Header = platform.DisplayName(),
-                Content = content,
-                IsExpanded = _expandedVideoSections.Contains(platform),
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-            };
-            section.PropertyChanged += (_, e) =>
-            {
-                if (e.Property != Expander.IsExpandedProperty) return;
-                if (section.IsExpanded) _expandedVideoSections.Add(platform);
-                else _expandedVideoSections.Remove(platform);
-            };
-            VideoPanel.Children.Add(section);
-        }
-
-        VideoPanel.Children.Add(new TextBlock
-        {
-            Text = "Hinweis: N64, GameCube/Wii und 3DS rechnen mit der Grafikkarte. Eine höhere innere Auflösung macht deren Bild " +
-                   "schärfer, kostet aber Leistung. Beim DS schaltet sie auf die Grafikkarte um. Das xBR-Upscaling ist für 2D-Spiele gedacht.",
-            TextWrapping = TextWrapping.Wrap,
-            Opacity = 0.6,
-        });
-    }
-
-    /// <summary>Die Einstellungen, die der Emulator selbst anbietet (z. B. Farbkorrektur).</summary>
-    private Expander BuildCoreOptionsExpander(string coreName)
-    {
-        var panel = new StackPanel { Spacing = 6 };
-        var definitions = CoreOptionStore.Load(coreName);
-
-        if (definitions.Count == 0)
-        {
-            panel.Children.Add(new TextBlock
-            {
-                Text = "Starte einmal ein Spiel dieser Konsole – dann erscheinen hier die Einstellungen des Emulators.",
-                TextWrapping = TextWrapping.Wrap,
-                Opacity = 0.7,
-            });
-        }
-        else
-        {
-            var current = _settings.CoreOptions.GetValueOrDefault(coreName) ?? [];
-            foreach (var def in definitions.Where(d => d.Values.Length >= 2))
-            {
-                var values = InternalResolution.Offered(def.Key, def.Values);
-                var chosen = current.GetValueOrDefault(def.Key, values[0]);
-                if (!values.Contains(chosen) && def.Values.Contains(chosen)) chosen = InternalResolution.DsCompute;
-                int index = Math.Max(0, Array.IndexOf(values, chosen));
-                var box = new ComboBox { ItemsSource = values, SelectedIndex = index, Width = 260 };
-                box.SelectionChanged += (_, _) =>
-                {
-                    if (box.SelectedIndex >= 0) SetCoreOption(coreName, def.Key, values[box.SelectedIndex]);
-                };
-                panel.Children.Add(LabeledRow(def.Description, box, labelWidth: 380));
-            }
-
-            var reset = new Button { Content = "Emulator-Optionen zurücksetzen" };
-            reset.Click += (_, _) =>
-            {
-                _settings.CoreOptions.Remove(coreName);
-                _settings.Save();
-                SetStatus("Emulator-Optionen zurückgesetzt – wirkt beim nächsten Spielstart.");
-                BuildVideoPanel();
-            };
-            panel.Children.Add(reset);
-            panel.Children.Add(new TextBlock
-            {
-                Text = "Manche Optionen wirken erst nach einem Neustart des Spiels.",
-                Opacity = 0.6,
-            });
-        }
-
-        return new Expander
-        {
-            Header = $"Emulator-Optionen ({coreName.Replace("_libretro", "")})",
-            Content = panel,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-        };
-    }
 
     private void SetCoreOption(string coreName, string key, string value)
     {
@@ -1847,140 +1689,6 @@ public partial class MainView : UserControl
     private Action<string>? _keyCapture;
     private DispatcherTimer? _padCaptureTimer;
 
-    private void BuildControlsPanel()
-    {
-        StopPadCapture();
-        _keyCapture = null;
-        var input = _settings.Input;
-        ControlsPanel.Children.Clear();
-
-        ControlsPanel.Children.Add(new TextBlock
-        {
-            Text = "Auf eine Belegung klicken und dann die gewünschte Taste drücken. Esc bricht ab, ✕ löscht eine Belegung. " +
-                   "Änderungen gelten sofort, auch im laufenden Spiel.",
-            TextWrapping = TextWrapping.Wrap,
-            Opacity = 0.8,
-        });
-
-        var names = Host.Gamepad.ConnectedNames();
-        ControlsPanel.Children.Add(new TextBlock
-        {
-            Text = names.Count > 0 ? "🎮 Verbunden: " + string.Join(", ", names)
-                : Host.Gamepad.InitError is { } err ? "🎮 Controller-Unterstützung nicht verfügbar: " + err
-                : Host.Gamepad.UnmappedDevices.Count > 0
-                    ? "🎮 Gerät gefunden, aber ohne Tastenzuordnung: " + string.Join(", ", Host.Gamepad.UnmappedDevices)
-                : "🎮 Kein Controller gefunden. Anschließen und auf „Controller suchen“ klicken.",
-            TextWrapping = TextWrapping.Wrap,
-            FontWeight = FontWeight.SemiBold,
-        });
-
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("170,200,40,250,40") };
-        int row = 0;
-
-        void AddCell(Control control, int column)
-        {
-            Grid.SetRow(control, row);
-            Grid.SetColumn(control, column);
-            control.Margin = new Thickness(0, 3, 10, 3);
-            grid.Children.Add(control);
-        }
-
-        void AddRow(string label, string keyText, Action<string> setKey, string padText, Action<PadControl> setPad)
-        {
-            grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            AddCell(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center }, 0);
-
-            var keyButton = new Button { Content = keyText, HorizontalAlignment = HorizontalAlignment.Stretch };
-            keyButton.Click += (_, _) => StartKeyCapture(keyButton, setKey);
-            AddCell(keyButton, 1);
-            AddCell(ClearButton("Tastatur-Belegung löschen", () => setKey("")), 2);
-
-            var padButton = new Button { Content = padText, HorizontalAlignment = HorizontalAlignment.Stretch };
-            padButton.Click += (_, _) => StartPadCapture(padButton, setPad);
-            AddCell(padButton, 3);
-            AddCell(ClearButton("Controller-Belegung löschen", () => setPad(PadControl.None)), 4);
-            row++;
-        }
-
-        // Kopfzeile
-        grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-        AddCell(new TextBlock { Text = "Spieltaste", FontWeight = FontWeight.SemiBold }, 0);
-        AddCell(new TextBlock { Text = "Tastatur", FontWeight = FontWeight.SemiBold }, 1);
-        AddCell(new TextBlock { Text = "Controller", FontWeight = FontWeight.SemiBold }, 3);
-        row++;
-
-        // Neue Wörterbücher statt Änderungen an den alten: der Emulator-Thread liest gleichzeitig mit
-        foreach (var (button, label) in InputSettings.ButtonLabels)
-        {
-            AddRow(label,
-                InputSettings.KeyLabel(input.Keyboard.GetValueOrDefault(button, "")),
-                key => { ClearKey(key); input.Keyboard = new(input.Keyboard) { [button] = key }; },
-                InputSettings.PadLabel(input.Gamepad.GetValueOrDefault(button, PadControl.None)),
-                pad => input.Gamepad = new(input.Gamepad) { [button] = pad });
-        }
-
-        foreach (var action in Enum.GetValues<HotkeyAction>())
-        {
-            AddRow(InputSettings.HotkeyLabel(action),
-                InputSettings.KeyLabel(input.HotkeyKeyboard.GetValueOrDefault(action, "")),
-                key => { ClearKey(key); input.HotkeyKeyboard = new(input.HotkeyKeyboard) { [action] = key }; },
-                InputSettings.PadLabel(input.HotkeyGamepad.GetValueOrDefault(action, PadControl.None)),
-                pad => input.HotkeyGamepad = new(input.HotkeyGamepad) { [action] = pad });
-        }
-
-        ControlsPanel.Children.Add(grid);
-
-        var stickBox = new CheckBox
-        {
-            Content = "Linker Stick bewegt zusätzlich das Steuerkreuz",
-            IsChecked = input.LeftStickAsDpad,
-        };
-        stickBox.IsCheckedChanged += (_, _) =>
-        {
-            input.LeftStickAsDpad = stickBox.IsChecked == true;
-            _settings.Save();
-        };
-        ControlsPanel.Children.Add(stickBox);
-
-        var resetButton = new Button { Content = "Standardbelegung wiederherstellen" };
-        resetButton.Click += (_, _) =>
-        {
-            input.ResetToDefaults();
-            _settings.Save();
-            BuildControlsPanel();
-        };
-        var rescanButton = new Button { Content = "Controller suchen" };
-        rescanButton.Click += (_, _) => BuildControlsPanel();
-
-        ControlsPanel.Children.Add(new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 8,
-            Children = { resetButton, rescanButton },
-        });
-
-        ControlsPanel.Children.Add(new TextBlock
-        {
-            Text = "Feste Tasten im Spiel: P = Pause · F11 = Vollbild · Esc = Vollbild verlassen",
-            Opacity = 0.6,
-            TextWrapping = TextWrapping.Wrap,
-        });
-    }
-
-    /// <summary>Kleiner ✕-Knopf zum Löschen einer Belegung.</summary>
-    private Button ClearButton(string tooltip, Action clear)
-    {
-        var button = new Button { Content = "✕", HorizontalContentAlignment = HorizontalAlignment.Center, Padding = new Thickness(0), Width = 32 };
-        ToolTip.SetTip(button, tooltip);
-        button.Click += (_, _) =>
-        {
-            clear();
-            _settings.Save();
-            BuildControlsPanel();
-        };
-        return button;
-    }
-
     /// <summary>Eine Taste darf nur einmal belegt sein: alte Belegung entfernen.</summary>
     private void ClearKey(string key)
     {
@@ -1998,8 +1706,7 @@ public partial class MainView : UserControl
         {
             if (key == nameof(Key.Delete)) setKey("");
             else if (key != nameof(Key.Escape)) setKey(key);
-            _settings.Save();
-            BuildControlsPanel();
+            SaveBindings();
         };
     }
 
@@ -2032,8 +1739,7 @@ public partial class MainView : UserControl
             {
                 StopPadCapture();
                 setPad(pressed);
-                _settings.Save();
-                BuildControlsPanel();
+                SaveBindings();
                 return;
             }
 
@@ -2051,13 +1757,6 @@ public partial class MainView : UserControl
     {
         _padCaptureTimer?.Stop();
         _padCaptureTimer = null;
-    }
-
-    private async void OnSaveSettingsClick(object? sender, RoutedEventArgs e)
-    {
-        _settings.RomFolder = RomFolderBox.Text?.Trim() ?? "";
-        _settings.Save();
-        await ScanLibraryAsync();
     }
 
     private async void OnBrowseRomFolderClick(object? sender, RoutedEventArgs e)

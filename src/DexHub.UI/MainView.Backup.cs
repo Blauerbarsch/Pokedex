@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Platform.Storage;
@@ -32,11 +33,11 @@ public partial class MainView
         var panel = BackupSettingsPanel;
         panel.Children.Clear();
         panel.Children.Add(Text(
-            "Sichert Spielstände, Bank, Shiny-Jagden, Spielzeit, Erfolge und Einstellungen aller Benutzer als ZIP – " +
-            "z. B. auf dein NAS. Schnellspeicherungen sind nicht dabei (zu groß).", 13, opacity: 0.8));
+            "Sichert Spielstände, Bank, Statistik und Einstellungen aller Benutzer als ZIP, z. B. auf dein NAS. " +
+            "Schnellspeicherungen sind nicht dabei.", 13, opacity: 0.8));
 
         bool enabled = !string.IsNullOrWhiteSpace(_settings.AutoBackupFolder);
-        panel.Children.Add(Text(enabled ? $"Ordner: {_settings.AutoBackupFolder}" : "Aus – noch kein Ordner gewählt.", 13, bold: enabled));
+        panel.Children.Add(Text(enabled ? $"Ordner: {_settings.AutoBackupFolder}" : "Ausgeschaltet. Zum Einschalten einen Ordner wählen.", 13, bold: enabled));
 
         var choose = new Button { Content = enabled ? "Anderen Ordner wählen…" : "Ordner wählen…" };
         choose.Click += async (_, _) =>
@@ -60,11 +61,17 @@ public partial class MainView
             _settings.Save();
             BuildBackupSettings();
         };
-        var now = new Button { Content = "Jetzt sichern", IsEnabled = enabled };
+        var now = new Button { Content = "Jetzt sichern", IsVisible = enabled };
         now.Click += async (_, _) => await RunBackupAsync();
         var open = new Button { Content = "Ordner öffnen", IsVisible = enabled };
         open.Click += (_, _) => OpenFolder(_settings.AutoBackupFolder);
-        panel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { choose, now, open, off } });
+        foreach (var button in new[] { now, open, choose, off }) button.Margin = new Thickness(0, 0, 8, 6);
+        panel.Children.Add(new WrapPanel { Children = { now, open, choose, off } });
+        if (!enabled)
+        {
+            _backupStatus = null;
+            return;
+        }
 
         var interval = new ComboBox
         {
@@ -84,13 +91,13 @@ public partial class MainView
             _settings.AutoBackupKeep = (int)(keep.Value ?? 10);
             _settings.Save();
         };
-        panel.Children.Add(LabeledRow("Wie oft", interval, 160));
-        panel.Children.Add(LabeledRow("Aufheben", new StackPanel
+        panel.Children.Add(SettingRow("Wie oft", interval));
+        panel.Children.Add(SettingRow("Neueste aufheben", new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Spacing = 8,
-            Children = { keep, Text("neueste Sicherungen (ältere werden gelöscht)", 13, opacity: 0.7) },
-        }, 160));
+            Children = { keep, new TextBlock { Text = "ältere werden gelöscht", Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center } },
+        }));
 
         _backupStatus = Text(_settings.LastAutoBackup is { } last ? $"Letzte Sicherung: {last:dd.MM.yyyy HH:mm}" : "", 12, opacity: 0.7);
         panel.Children.Add(_backupStatus);
