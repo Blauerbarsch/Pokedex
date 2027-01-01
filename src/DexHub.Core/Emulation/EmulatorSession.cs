@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Numerics;
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using DexHub.Core.Cheats;
 using DexHub.Core.Libretro;
 using DexHub.Core.Models;
 using DexHub.Core.Settings;
@@ -259,6 +260,7 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
         try
         {
             CoreCatalog.EnsureSystemFiles(CoreName);
+            PrepareCheats();
             if (LibretroCore.Trace) Log("Trace: lade Core");
             _core = new LibretroCore(_corePath, this, AppSettings.SystemFolder, AppSettings.SavesFolder,
                 CoreOptions.Where(o => !o.Key.StartsWith(PseudoOptionPrefix, StringComparison.Ordinal)), InternalScale);
@@ -274,6 +276,7 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
             else _core.LoadGame(Game.RomPath);
             CoreOptionStore.Save(CoreName, _core.OptionDefinitions);
             LoadSram();
+            StartCheats();
 
             var timing = _core.AvInfo.Timing;
             if (LibretroCore.Trace) Log("Trace: Spiel geladen, öffne Ton");
@@ -306,7 +309,10 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
                 HandleStateRequest();
                 while (_optionChanges.TryDequeue(out var change)) _core.SetOption(change.Key, change.Value);
 
-                if (_paused)
+                HandleCheatRequests();
+                if (_menuOpen) HandleMenuPad(PollInputProvider());
+
+                if (_paused || _menuOpen)
                 {
                     _core.FinishPicture(TimeSpan.FromSeconds(1));
                     BackupIfDue(millisecondsLeft);
@@ -317,7 +323,7 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
                 }
 
                 // Eingaben sammeln: Tastatur (vom UI-Thread) + Controller
-                var pad = PollInputProvider();
+                var pad = WithoutMenuButtons(PollInputProvider());
                 Volatile.Write(ref _effectiveButtons, Volatile.Read(ref _buttons) | pad.Buttons);
                 _analog = (pad.LeftX, pad.LeftY, pad.RightX, pad.RightY);
                 bool fastForward = ResolveFastForward(_fastForwardKey || pad.Has(HotkeyAction.FastForward));
@@ -335,6 +341,7 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
                 }
                 RememberForRewind(frameCounter);
 
+                _cheats?.BeforeFrame(_core);
                 if (LibretroCore.Trace && frameCounter < 3) Log($"Trace: Bild {frameCounter}");
                 _core.RunFrame();
                 if (LibretroCore.Trace && frameCounter < 3) Log($"Trace: Bild {frameCounter} fertig");
@@ -513,6 +520,137 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
             Log("Automatische Sicherung fehlgeschlagen: " + ex.Message);
             return false;
         }
+    }
+
+    // ---------- Cheats ----------
+
+    private volatile CheatEngine? _cheats;
+    private readonly ConcurrentQueue<(string? Id, bool On)> _cheatRequests = new();
+
+    /// <summary>Alle Cheats dieses Spiels, null solange das Spiel noch lädt.</summary>
+    public CheatList? Cheats => _cheats?.List;
+
+    /// <summary>Kennungen der eingeschalteten Cheats.</summary>
+    public IReadOnlySet<string> EnabledCheats => _cheats?.Enabled ?? new HashSet<string>();
+
+    /// <summary>Ein Cheat wurde umgeschaltet oder ausgeführt: Kennung und Grund, warum es nicht ging (sonst null).</summary>
+    public event Action<string, string?>? CheatDone;
+
+    public void RequestCheat(string id, bool on) => _cheatRequests.Enqueue((id, on));
+    public void RequestCheatsOff() => _cheatRequests.Enqueue((null, false));
+
+    /// <summary>Vor dem Laden: Citra und Dolphin lesen ihre Cheat-Datei beim Spielstart.</summary>
+    private void PrepareCheats()
+    {
+        try
+        {
+            var list = CheatCatalog.Load(Game);
+            _cheats = new CheatEngine(list, Game.Info.Platform, CheatStore.Read(AppSettings.ActiveProfile, Game.RomPath));
+            WriteCheatFile();
+        }
+        catch (Exception ex) // ohne Cheats lässt sich trotzdem spielen
+        {
+            Log("Cheats nicht geladen: " + ex);
+            _cheats = new CheatEngine(new CheatList([], "Die Cheats konnten nicht geladen werden."), Game.Info.Platform, []);
+        }
+    }
+
+    private void StartCheats()
+    {
+        if (_cheats is not { } cheats) return;
+        cheats.Start(_core!);
+        if (cheats.Enabled.Count > 0)
+            Message?.Invoke(cheats.Enabled.Count == 1 ? "1 Cheat ist an" : $"{cheats.Enabled.Count} Cheats sind an");
+    }
+
+    private void WriteCheatFile()
+    {
+        if (_cheats is not { List.NeedsRestart: true } cheats) return;
+        bool citra = Game.Info.Platform == Platform.Nintendo3DS;
+        var active = cheats.List.Cheats.Where(c => cheats.Enabled.Contains(c.Id)).ToList();
+        if (!citra && active.Count > 0) CoreOptions["dolphin_cheats_enabled"] = "enabled";
+        CheatFiles.Write(citra ? Path.Combine(AppSettings.SavesFolder, "Citra", "cheats") : Path.Combine(AppSettings.SavesFolder, "User", "GameSettings"),
+            cheats.List, citra ? "3ds" : "gcn", active);
+    }
+
+    private void HandleCheatRequests()
+    {
+        while (_cheats is { } cheats && _core is not null && _cheatRequests.TryDequeue(out var request))
+        {
+            string? problem = null;
+            try
+            {
+                BackupBeforeFirstCheat();
+                if (request.Id is null) cheats.Clear(_core);
+                else if (cheats.List.Find(request.Id) is { Once: true }) problem = cheats.RunOnce(_core, request.Id);
+                else cheats.SetEnabled(_core, request.Id, request.On);
+                CheatStore.Write(AppSettings.ActiveProfile, Game.RomPath, cheats.Enabled);
+                WriteCheatFile();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                problem = "Nicht gespeichert: " + ex.Message;
+            }
+            CheatDone?.Invoke(request.Id ?? "", problem);
+        }
+    }
+
+    /// <summary>Cheats können einen Spielstand verderben: den jetzigen aufheben, bevor in diesem Spiel zum ersten Mal einer benutzt wird.</summary>
+    private void BackupBeforeFirstCheat()
+    {
+        if (CheatStore.Exists(AppSettings.ActiveProfile, Game.RomPath) || !File.Exists(SaveRamPath)) return;
+        CopySaveToBackups("vor-Cheats_");
+    }
+
+    private void CopySaveToBackups(string note = "") =>
+        File.Copy(SaveRamPath, Path.Combine(AppSettings.BackupsFolder,
+            $"{DateTime.Now:yyyy-MM-dd_HH-mm-ss}_{note}{AppSettings.SafeName(AppSettings.ActiveProfile)}_{Path.GetFileName(SaveRamPath)}"), overwrite: true);
+
+    // ---------- Menü über dem Spiel (Cheats) ----------
+
+    private volatile bool _menuOpen;
+    private bool _menuButtonsHeld;
+    private MenuKey? _menuKey;
+    private long _menuRepeat;
+
+    /// <summary>Solange ein Menü offen ist, steht das Spiel und der Controller steuert das Menü.</summary>
+    public bool MenuOpen
+    {
+        get => _menuOpen;
+        set => _menuOpen = value;
+    }
+
+    /// <summary>Controller-Taste im Menü (aus dem Emulator-Thread).</summary>
+    public event Action<MenuKey>? MenuPressed;
+
+    private void HandleMenuPad(InputSnapshot pad)
+    {
+        bool toggle = (pad.Hotkeys & ~_previousPadHotkeys & (1 << (int)HotkeyAction.CheatMenu)) != 0;
+        _previousPadHotkeys = pad.Hotkeys;
+
+        var key = toggle ? MenuKey.Close : MenuKeys.From(pad);
+        long now = Stopwatch.GetTimestamp();
+        if (!_menuButtonsHeld)
+        {
+            // Die Taste, mit der das Menü geöffnet wurde, zählt erst nach dem Loslassen
+            (_menuButtonsHeld, _menuKey, _menuRepeat) = (true, key, long.MaxValue);
+            return;
+        }
+        if (key is null) { _menuKey = null; return; }
+        bool repeats = key is MenuKey.Up or MenuKey.Down or MenuKey.PageUp or MenuKey.PageDown;
+        if (key == _menuKey && !(repeats && now >= _menuRepeat)) return;
+        _menuRepeat = now + (long)((key == _menuKey ? 0.07 : 0.4) * Stopwatch.Frequency);
+        _menuKey = key;
+        MenuPressed?.Invoke(key.Value);
+    }
+
+    /// <summary>Nach dem Schließen: Was noch gedrückt ist, gehört zum Menü und nicht ins Spiel.</summary>
+    private InputSnapshot WithoutMenuButtons(InputSnapshot pad)
+    {
+        if (!_menuButtonsHeld) return pad;
+        if (MenuKeys.From(pad) is null && pad.Hotkeys == 0) { _menuButtonsHeld = false; return pad; }
+        _previousPadHotkeys = pad.Hotkeys;
+        return default;
     }
 
     // ---------- Zurückspulen ----------
@@ -726,8 +864,7 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
             {
                 // Der Zustand enthält auch den Spielstand von damals: den jetzigen vorher aufheben
                 if (File.Exists(SaveRamPath))
-                    File.Copy(SaveRamPath, Path.Combine(AppSettings.BackupsFolder,
-                        $"{DateTime.Now:yyyy-MM-dd_HH-mm-ss}_{AppSettings.SafeName(AppSettings.ActiveProfile)}_{Path.GetFileName(SaveRamPath)}"), overwrite: true);
+                    CopySaveToBackups();
                 LoadWhenReady(StateBackups.Read(wanted), "Sicherung geladen", "Sicherung konnte nicht geladen werden");
             }
             else if (AutoResume && StateBackups.AfterCrash(BackupFolder, SaveRamPath) is { } crash)
@@ -1059,7 +1196,7 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
 
         foreach (var action in new[] { HotkeyAction.NextDsLayout, HotkeyAction.SwapDsScreens, HotkeyAction.NextEffect,
                                        HotkeyAction.PreviousStateSlot, HotkeyAction.NextStateSlot,
-                                       HotkeyAction.HuntPlus, HotkeyAction.HuntMinus })
+                                       HotkeyAction.HuntPlus, HotkeyAction.HuntMinus, HotkeyAction.CheatMenu })
             if ((newlyPressed & (1 << (int)action)) != 0) HotkeyPressed?.Invoke(action);
     }
 

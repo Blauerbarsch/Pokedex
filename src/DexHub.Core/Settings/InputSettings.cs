@@ -47,6 +47,8 @@ public enum HotkeyAction
     Rewind,
     /// <summary>Bildschirmfoto speichern.</summary>
     Screenshot,
+    /// <summary>Cheatmenü öffnen und schließen.</summary>
+    CheatMenu,
 }
 
 public sealed class InputSettings
@@ -123,6 +125,7 @@ public sealed class InputSettings
         [HotkeyAction.HuntMinus] = "F10",
         [HotkeyAction.Rewind] = "Tab",
         [HotkeyAction.Screenshot] = "F12",
+        [HotkeyAction.CheatMenu] = "F1",
     };
 
     public static readonly Dictionary<HotkeyAction, PadControl> DefaultHotkeyGamepad = new()
@@ -140,6 +143,7 @@ public sealed class InputSettings
         [HotkeyAction.HuntMinus] = PadControl.None,
         [HotkeyAction.Rewind] = PadControl.LeftTrigger, // LT/L2 ist nur bei N64 und GameCube eine Spieltaste, dort gibt es kein Zurückspulen
         [HotkeyAction.Screenshot] = PadControl.None,
+        [HotkeyAction.CheatMenu] = PadControl.LeftStickClick,
     };
 
     /// <summary>Ergänzt fehlende Einträge (z. B. nach einem Update) mit der Standardbelegung.</summary>
@@ -196,6 +200,7 @@ public sealed class InputSettings
         HotkeyAction.HuntMinus => "Shiny-Jagd: −1 Begegnung",
         HotkeyAction.Rewind => "Zurückspulen (GB, GBC, GBA)",
         HotkeyAction.Screenshot => "Bildschirmfoto",
+        HotkeyAction.CheatMenu => "Cheatmenü",
         _ => action.ToString(),
     };
 

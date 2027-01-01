@@ -236,4 +236,7 @@ internal static class RetroFn
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate nuint GetMemorySize(uint id);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void CheatSet(uint index, [MarshalAs(UnmanagedType.I1)] bool enabled, IntPtr code);
 }

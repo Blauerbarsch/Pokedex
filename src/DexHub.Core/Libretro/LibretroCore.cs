@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using DexHub.Core.Cheats;
 
 namespace DexHub.Core.Libretro;
 
@@ -24,7 +25,7 @@ public interface ICoreHost
 /// Wichtig: Alle Methoden müssen vom selben Thread aufgerufen werden, und es darf
 /// immer nur ein Core gleichzeitig geladen sein (libretro-Cores haben globalen Zustand).
 /// </summary>
-public sealed unsafe class LibretroCore : IDisposable
+public sealed unsafe class LibretroCore : ICheatCore, IDisposable
 {
     private IntPtr _lib;
     private readonly ICoreHost _host;
@@ -277,16 +278,47 @@ public sealed unsafe class LibretroCore : IDisposable
     /// </summary>
     public bool ReadAddress(ulong address, Span<byte> destination)
     {
+        var memory = At(address, destination.Length);
+        if (memory.IsEmpty) return false;
+        memory.CopyTo(destination);
+        return true;
+    }
+
+    /// <summary>Schreibt Speicher an einer Adresse des emulierten Systems. false, wenn der Bereich nicht bekannt ist.</summary>
+    public bool WriteAddress(ulong address, ReadOnlySpan<byte> source)
+    {
+        var memory = At(address, source.Length);
+        if (memory.IsEmpty) return false;
+        source.CopyTo(memory);
+        return true;
+    }
+
+    private Span<byte> At(ulong address, int length)
+    {
         foreach (var (ptr, offset, start, select, len) in _memoryMap)
         {
             bool inside = select == 0
-                ? address >= start && address + (ulong)destination.Length <= start + len
-                : (address & select) == (start & select) && address - start + (ulong)destination.Length <= len;
-            if (!inside) continue;
-            new ReadOnlySpan<byte>((void*)(ptr + (nint)(offset + address - start)), destination.Length).CopyTo(destination);
-            return true;
+                ? address >= start && address + (ulong)length <= start + len
+                : (address & select) == (start & select) && address - start + (ulong)length <= len;
+            if (inside) return new Span<byte>((void*)(ptr + (nint)(offset + address - start)), length);
         }
-        return false;
+        return default;
+    }
+
+    // ---------- Cheats ----------
+
+    /// <summary>Alle Cheats des Cores ausschalten.</summary>
+    public void CheatReset()
+    {
+        if (NativeLibrary.TryGetExport(_lib, "retro_cheat_reset", out var fn)) Marshal.GetDelegateForFunctionPointer<RetroFn.Void>(fn)();
+    }
+
+    public void CheatSet(uint index, bool enabled, string code)
+    {
+        if (!NativeLibrary.TryGetExport(_lib, "retro_cheat_set", out var fn)) return;
+        var text = Marshal.StringToCoTaskMemUTF8(code);
+        try { Marshal.GetDelegateForFunctionPointer<RetroFn.CheatSet>(fn)(index, enabled, text); }
+        finally { Marshal.FreeCoTaskMem(text); }
     }
 
     /// <summary>

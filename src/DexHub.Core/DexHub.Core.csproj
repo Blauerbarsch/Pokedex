@@ -9,4 +9,10 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Cheat-Sammlung, neu gebaut mit scripts/BuildCheats.cs -->
+    <EmbeddedResource Include="Cheats/cheats.zip" />
+    <InternalsVisibleTo Include="DexHub.Core.Tests" />
+  </ItemGroup>
+
 </Project>

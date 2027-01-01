@@ -17,7 +17,7 @@ public partial class GameWindow : Window
 {
     public const string ControlsHelp =
         "Steuerung: Pfeiltasten · X = A · Y = B · Enter = Start · Rücktaste = Select · Leertaste = Schnellvorlauf · " +
-        "P = Pause · F5/F9 = Schnellspeichern/-laden (F6/F7 = Platz) · F11 = Vollbild · F4 = Bildeffekt · F12 = Foto · Tabulator = Zurückspulen (GB/GBC/GBA) · DS: F2 = Anordnung, F3 = tauschen, " +
+        "P = Pause · F5/F9 = Schnellspeichern/-laden (F6/F7 = Platz) · F11 = Vollbild · F4 = Bildeffekt · F12 = Foto · F1 = Cheats · Tabulator = Zurückspulen (GB/GBC/GBA) · DS: F2 = Anordnung, F3 = tauschen, " +
         "Touch per Maus/Finger oder rechtem Stick · Beim Schließen wird automatisch gesichert (Belegung änderbar im Tab Steuerung)";
 
     private AppSettings _settings;
@@ -41,7 +41,7 @@ public partial class GameWindow : Window
     public bool StartFullscreen { get; init; }
 
     public const string ControllerHelp =
-        "Select + Start 1 Sekunde halten = Spiel beenden (wird automatisch gesichert)";
+        "Select + Start 1 Sekunde halten = Spiel beenden (wird automatisch gesichert) · Linken Stick drücken = Cheats";
 
     // Nur für den XAML-Designer der IDE
     public GameWindow() : this(null!, null!) { }
@@ -90,6 +90,10 @@ public partial class GameWindow : Window
         session.Failed += msg => Dispatcher.UIThread.Post(() => ShowOsd("Fehler: " + msg, persistent: true));
         session.HotkeyPressed += action => Dispatcher.UIThread.Post(() => HandleWindowHotkey(action));
 
+        _cheatPanel = new CheatPanel(session);
+        _cheatPanel.CloseRequested += () => ShowCheats(false);
+        CheatHost.Child = _cheatPanel;
+
         session.QuitRequested += () => Dispatcher.UIThread.Post(Close);
 
         Opened += (_, _) =>
@@ -127,6 +131,35 @@ public partial class GameWindow : Window
         };
     }
 
+    // ---------- Cheatmenü ----------
+
+    private readonly CheatPanel? _cheatPanel;
+
+    /// <summary>Solange das Menü offen ist, steht das Spiel.</summary>
+    private void ShowCheats(bool open)
+    {
+        if (_cheatPanel is null || CheatHost.IsVisible == open) return;
+        if (open && StallPanel.IsVisible) return; // der Emulator hängt und könnte nichts umschalten
+        ReleaseAllKeys();
+        _session.MenuOpen = open;
+        CheatHost.IsVisible = open;
+        if (open)
+        {
+            // Im Vollbild am Fernseher sonst zu klein zum Lesen
+            double scale = Math.Clamp(Math.Min(Surface.Bounds.Height / 900, Surface.Bounds.Width / 700), 1, 2);
+            CheatHost.LayoutTransform = new ScaleTransform(scale, scale);
+            _cheatPanel.Width = Math.Min(560, (Surface.Bounds.Width - 32) / scale);
+            OsdBorder.IsVisible = false;
+            _cheatPanel.Open();
+        }
+        else
+        {
+            _cheatPanel.IsVisible = false;
+            Focus();
+            if (_session.IsPaused) ShowOsd("Pausiert (P zum Fortsetzen)", persistent: true);
+        }
+    }
+
     // ---------- Hänger erkennen ----------
 
     private TimeSpan _stallLimit = TimeSpan.Zero;
@@ -150,7 +183,8 @@ public partial class GameWindow : Window
         Console.WriteLine($"[DexHub] Hänger: seit {_session.Stalled.TotalSeconds:0} s kein Bild ({(started ? "mitten im Spiel" : "beim Start")})");
         StallTitle.Text = started ? "Der Emulator hängt" : "Das Spiel startet nicht";
         StallText.Text = $"{_session.Game.Title} liefert seit {_session.Stalled.TotalSeconds:0} Sekunden kein Bild mehr. " +
-            "Ohne Fortsetzen startet das Spiel wie nach dem Einschalten und lädt deinen letzten Spielstand aus dem Spiel.";
+            "Ohne Fortsetzen startet das Spiel wie nach dem Einschalten und lädt deinen letzten Spielstand aus dem Spiel." +
+            (_session.EnabledCheats.Count > 0 ? " Deine Cheats werden dabei ausgeschaltet, falls es an ihnen liegt." : "");
     }
 
     private void OnKeepWaitingClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
@@ -160,7 +194,12 @@ public partial class GameWindow : Window
     }
 
     // Der Emulator-Thread hängt im Core und lässt sich nicht anhalten: Prozess direkt beenden
-    private void OnRestartFreshClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Environment.Exit(DesktopPlatform.RestartFreshExitCode);
+    private void OnRestartFreshClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        DexHub.Core.Cheats.CheatStore.TurnOff(AppSettings.ActiveProfile, _session.Game.RomPath);
+        Environment.Exit(DesktopPlatform.RestartFreshExitCode);
+    }
+
     private void OnQuitStalledClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Environment.Exit(0);
 
     private VideoSettings Video => _settings.VideoFor(_platform);
@@ -440,6 +479,9 @@ public partial class GameWindow : Window
                 video.DsSwapScreens = !video.DsSwapScreens;
                 ShowOsd(video.DsSwapScreens ? "Bildschirme getauscht" : "Bildschirme normal");
                 break;
+            case HotkeyAction.CheatMenu:
+                ShowCheats(!CheatHost.IsVisible);
+                return;
             case HotkeyAction.HuntPlus or HotkeyAction.HuntMinus:
                 ChangeHunt(action == HotkeyAction.HuntPlus ? 1 : -1);
                 return;
@@ -484,6 +526,13 @@ public partial class GameWindow : Window
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
+        if (CheatHost.IsVisible)
+        {
+            // F11 (Vollbild) geht weiter unten, alles andere gehört dem Menü
+            if (IsHotkey(e.Key, HotkeyAction.CheatMenu)) ShowCheats(false);
+            else if (e.Key != Key.F11 && !_cheatPanel!.HandleKey(e.Key)) return;
+            if (e.Key != Key.F11) { e.Handled = true; return; }
+        }
         switch (e.Key)
         {
             case Key.F11:
@@ -507,7 +556,7 @@ public partial class GameWindow : Window
                 if (IsHotkey(e.Key, HotkeyAction.LoadState)) { _session.RequestLoadState(); handled = true; }
                 foreach (var action in new[] { HotkeyAction.NextDsLayout, HotkeyAction.SwapDsScreens, HotkeyAction.NextEffect,
                                                HotkeyAction.PreviousStateSlot, HotkeyAction.NextStateSlot,
-                                               HotkeyAction.HuntPlus, HotkeyAction.HuntMinus })
+                                               HotkeyAction.HuntPlus, HotkeyAction.HuntMinus, HotkeyAction.CheatMenu })
                     if (IsHotkey(e.Key, action)) { HandleWindowHotkey(action); handled = true; }
                 if (!handled) return;
                 break;
@@ -556,6 +605,7 @@ public partial class GameWindow : Window
     /// <summary>Rechnet die Maus-/Fingerposition in Koordinaten auf dem Spielbild um (DS-Touchscreen).</summary>
     private void UpdatePointer(PointerEventArgs e, bool pressed)
     {
+        if (CheatHost.IsVisible) return;
         var (w, h) = _session.FrameSize;
         if (w == 0 || h == 0) return;
 

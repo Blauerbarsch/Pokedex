@@ -39,6 +39,10 @@
       <TextBlock x:Name="HuntText" Foreground="#FFD54F" FontWeight="SemiBold" FontSize="16" />
     </Border>
 
+    <!-- Cheatmenü (CheatPanel) -->
+    <LayoutTransformControl x:Name="CheatHost" IsVisible="False" Margin="16" MaxWidth="1100"
+                            HorizontalAlignment="Center" VerticalAlignment="Stretch" />
+
     <!-- Emulator reagiert nicht mehr -->
     <Border x:Name="StallPanel" IsVisible="False" MaxWidth="460" Margin="20" Padding="22" CornerRadius="14"
             Background="#F51A1D23" BorderBrush="#DC0A2D" BorderThickness="1"
