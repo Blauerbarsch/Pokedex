@@ -647,12 +647,14 @@ public sealed unsafe class LibretroCore : IDisposable
             var values = options.Split('|').Select(o => o.Trim()).Where(o => o.Length > 0).ToArray();
             var defaultValue = values.Length > 0 ? values[0] : "";
             _variables[key] = OptionOverrides.GetValueOrDefault(key, InternalResolution.Choose(key, values, _internalScale) ?? defaultValue);
-            if (key == InternalResolution.DsRenderer && _variables[key] == InternalResolution.DsCompute && !SupportsOpenGl(4, 3))
+            if (key == InternalResolution.DsRenderer && values.Contains(InternalResolution.DsCompute)
+                && _variables[key] is InternalResolution.DsCompute or InternalResolution.DsOpenGl)
             {
-                // Sonst bräche der Core den Spielstart ab
-                Console.WriteLine("[DexHub] Diese Grafikkarte kann kein OpenGL 4.3, DS zeichnet mit „opengl“ statt „compute“");
-                _variables[key] = InternalResolution.DsOpenGl;
-                OptionOverrides.Remove(key);
+                _dsGpuRenderer = SupportsOpenGl(4, 3) ? InternalResolution.DsCompute : InternalResolution.DsOpenGl;
+                if (_dsGpuRenderer != _variables[key])
+                    Console.WriteLine(_dsGpuRenderer == InternalResolution.DsCompute
+                        ? "[DexHub] DS zeichnet mit „compute“ statt „opengl“: gleiche Auflösung, aber ohne schwarze Punkte"
+                        : "[DexHub] Diese Grafikkarte kann kein OpenGL 4.3, DS zeichnet mit „opengl“ statt „compute“");
             }
 
             var description = semicolon >= 0 ? desc[..semicolon].Trim() : key;
@@ -660,6 +662,9 @@ public sealed unsafe class LibretroCore : IDisposable
             _optionDefinitions.Add(new CoreOptionDefinition(key, description, values));
         }
     }
+
+    /// <summary>Welcher der beiden Grafikkarten-Zeichner des DS-Cores hier läuft. null = (noch) nicht gebraucht.</summary>
+    private string? _dsGpuRenderer;
 
     /// <summary>Probiert es mit einem kurz angelegten Kontext aus, denn vor dem Laden des Spiels gibt es noch keinen.</summary>
     private static bool SupportsOpenGl(int major, int minor)
@@ -676,6 +681,9 @@ public sealed unsafe class LibretroCore : IDisposable
         if (key is not null &&
             (OptionOverrides.TryGetValue(key, out var value) || _variables.TryGetValue(key, out value)))
         {
+            // Auch wenn während des Spiels umgestellt wird
+            if (key == InternalResolution.DsRenderer && value is InternalResolution.DsCompute or InternalResolution.DsOpenGl)
+                value = _dsGpuRenderer ?? value;
             v->Value = Utf8(value);
             return true;
         }
