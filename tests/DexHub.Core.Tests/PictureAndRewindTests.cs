@@ -138,6 +138,14 @@ public sealed class PictureAndRewindTests
                 Assert.Equal(source[(height - 1 - y) * width + x] | 0xFF000000, result[y * width + x]);
     }
 
+    [Fact]
+    public void DS_bietet_opengl_nur_ohne_compute_an()
+    {
+        Assert.Equal(["software", "compute"], InternalResolution.Offered("melonds_render_mode", ["software", "opengl", "compute"]));
+        Assert.Equal(["software", "opengl"], InternalResolution.Offered("melonds_render_mode", ["software", "opengl"]));
+        Assert.Equal(["a", "opengl", "compute"], InternalResolution.Offered("andere", ["a", "opengl", "compute"]));
+    }
+
     [Theory]
     [InlineData("opengl", null, null)]      // schwarze Punkte: zurück zum Standard
     [InlineData("opengl", "1", null)]

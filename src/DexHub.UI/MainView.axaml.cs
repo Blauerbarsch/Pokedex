@@ -1753,8 +1753,10 @@ public partial class MainView : UserControl
             var current = _settings.CoreOptions.GetValueOrDefault(coreName) ?? [];
             foreach (var def in definitions.Where(d => d.Values.Length >= 2))
             {
-                var values = def.Values;
-                int index = Math.Max(0, Array.IndexOf(values, current.GetValueOrDefault(def.Key, values[0])));
+                var values = InternalResolution.Offered(def.Key, def.Values);
+                var chosen = current.GetValueOrDefault(def.Key, values[0]);
+                if (!values.Contains(chosen) && def.Values.Contains(chosen)) chosen = InternalResolution.DsCompute;
+                int index = Math.Max(0, Array.IndexOf(values, chosen));
                 var box = new ComboBox { ItemsSource = values, SelectedIndex = index, Width = 260 };
                 box.SelectionChanged += (_, _) =>
                 {
