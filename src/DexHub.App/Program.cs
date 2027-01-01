@@ -43,15 +43,26 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // Beim Schließen bricht Avalonia seine D-Bus-Verbindung ab, und deren Meldung kommt nach dem Ende des
+        // UI-Threads an. Unbehandelt würde sie den Prozess beenden, bevor das Spiel fertig gesichert ist.
+        System.Runtime.ExceptionServices.ExceptionHandling.SetUnhandledExceptionHandler(ex =>
+            ex is TaskCanceledException && ex.StackTrace?.Contains("Tmds.DBus", StringComparison.Ordinal) == true);
+
         Play = PlayRequest.Parse(args);
         StartInBigPicture = args.Contains("--bigpicture");
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
     // Wird auch vom Avalonia-Designer in der IDE benutzt
-    public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<App>()
+    public static AppBuilder BuildAvaloniaApp()
+    {
+        var builder = AppBuilder.Configure<App>()
             .UsePlatformDetect()
             .WithInterFont()
             .LogToTrace();
+        // Zum Testen der Shader ohne Grafikkarte (Mesa llvmpipe) – Avalonia lehnt Software-OpenGL sonst ab
+        if (Environment.GetEnvironmentVariable("DEXHUB_SOFTWARE_GL") == "1")
+            builder.With(new X11PlatformOptions { GlxRendererBlacklist = [] });
+        return builder;
+    }
 }

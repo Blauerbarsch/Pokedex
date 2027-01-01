@@ -60,6 +60,8 @@ public static class PlayerHost
         var options = new Dictionary<string, string>(settings.CoreOptions.GetValueOrDefault(session.CoreName) ?? []);
         foreach (var (k, v) in play.Options) options[k] = v; // z. B. Linkkabel
         session.CoreOptions = options;
+        session.InternalScale = settings.VideoFor(game.Info.Platform).InternalScale;
+        session.RewindSeconds = 30;
 
         var window = new GameWindow(session, settings) { StartFullscreen = play.Fullscreen };
         // Bei mehreren Fenstern sofort sehen, wer wo spielt

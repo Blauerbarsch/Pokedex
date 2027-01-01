@@ -24,6 +24,11 @@ Kein RetroArch, keine Zusatzprogramme: einfach starten, ROM-Ordner wählen, spie
 - **Team-Planer** (im Guide): Team aus deinen eigenen Pokémon zusammenstellen, Abwehr- und Angriffs-Lücken sehen, Vorschläge
 - **Spielzeit** pro Benutzer und Spiel; Fenstergröße wird pro Konsole gemerkt
 - **Spielstände:** Übersicht pro Benutzer mit Import, Export (auch als ZIP) und Sicherungen
+- **Upscaling:** pro Konsole wählbar: Kanten glätten (xBR), gleichmäßige Pixel, Röhrenfernseher (CRT), Scanlines, LCD-Raster;
+  höhere innere Auflösung für N64, GameCube/Wii, 3DS und DS
+- **Zurückspulen** (Tabulator / LT halten) bei Game Boy, Color und Advance, bis zu 30 Sekunden
+- **Fotos:** F12 speichert das Spielbild, Galerie per Rechtsklick auf das Spiel
+- **Sicherung beim Spielen:** alle 5 Minuten, die letzten 10 pro Spiel mit Vorschaubild
 - **Automatische Sicherung:** alle Spielstände regelmäßig als ZIP in einen Ordner deiner Wahl (z. B. NAS)
 
 > ROMs, BIOS-Dateien und Spielstände sind **nicht** enthalten und gehören nicht ins Repo.
@@ -72,7 +77,8 @@ Tastatur und Controller (Xbox, PlayStation, Switch Pro, Steam Deck …) lassen s
 | L / R | Q / W | LB / RB |
 | Start / Select | Enter / Rücktaste | Start / Back |
 | Schnellvorlauf (halten) | Leertaste | RT / R2 |
-
+| Zurückspulen (GB/GBC/GBA, halten) | Tabulator | LT / L2 |
+| Bildschirmfoto | F12 | frei belegbar |
 | DS-Touch tippen | frei belegbar | rechten Stick drücken |
 
 **DS-Touchscreen:** mit Maus oder Finger direkt antippen, oder mit dem Controller: Der rechte Stick

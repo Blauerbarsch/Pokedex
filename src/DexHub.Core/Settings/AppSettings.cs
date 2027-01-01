@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using DexHub.Core.Libretro;
 using DexHub.Core.Models;
 
 namespace DexHub.Core.Settings;
@@ -48,6 +49,25 @@ public sealed class AppSettings
 
     /// <summary>Eigene Werte für Emulator-Optionen: Core-Name -> (Option -> Wert).</summary>
     public Dictionary<string, Dictionary<string, string>> CoreOptions { get; set; } = [];
+
+    /// <summary>Bis zu welchem Stand gespeicherte Werte schon angepasst wurden, siehe <see cref="Upgrade"/>.</summary>
+    public int OptionsVersion { get; set; }
+
+    /// <summary>
+    /// Passt alte gespeicherte Werte einmalig an. Wer danach bewusst wieder etwas anderes einstellt, behält es.
+    /// </summary>
+    public void Upgrade()
+    {
+        // „opengl“ lässt beim DS Lücken zwischen Bodenstücken (schwarze Punkte). Weg damit: dann gilt wieder der
+        // Standard, also „software“ oder je nach innerer Auflösung „compute“
+        if (OptionsVersion < 1 && CoreOptions.TryGetValue("melondsds_libretro", out var ds)
+            && ds.GetValueOrDefault(InternalResolution.DsRenderer) == InternalResolution.DsOpenGl)
+        {
+            if (ds.GetValueOrDefault(InternalResolution.DsScale, "1") == "1") ds.Remove(InternalResolution.DsRenderer);
+            else ds[InternalResolution.DsRenderer] = InternalResolution.DsCompute; // von Hand höher aufgelöst: so lassen
+        }
+        OptionsVersion = 1;
+    }
 
     /// <summary>Eingeklappte Konsolen in der Bibliothek.</summary>
     public HashSet<Platform> CollapsedPlatforms { get; set; } = [];
@@ -118,6 +138,9 @@ public sealed class AppSettings
     /// <summary>Schnellspeicherungen eines Benutzers.</summary>
     public static string StatesFolderFor(string profile) => ProfileFolder(profile, "states");
 
+    /// <summary>Bildschirmfotos eines Benutzers.</summary>
+    public static string ScreenshotsFolderFor(string profile) => ProfileFolder(profile, "screenshots");
+
     /// <summary>Spielstände (.srm) des aktiven Benutzers.</summary>
     public static string SavesFolder => SavesFolderFor(ActiveProfile);
 
@@ -170,6 +193,7 @@ public sealed class AppSettings
         {
             // Kaputte Datei -> mit Standardwerten weitermachen
         }
+        settings.Upgrade();
         settings.Input ??= new InputSettings();
         settings.Input.EnsureDefaults();
         if (settings.Profiles.Count == 0) settings.Profiles.Add(DefaultProfile);

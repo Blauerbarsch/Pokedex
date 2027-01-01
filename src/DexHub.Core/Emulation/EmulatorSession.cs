@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using System.Numerics;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using DexHub.Core.Libretro;
@@ -41,6 +43,9 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
 
     /// <summary>Eigene Werte für Emulator-Optionen, werden vor dem Spielstart gesetzt.</summary>
     public Dictionary<string, string> CoreOptions { get; set; } = [];
+
+    /// <summary>Innere Auflösung der 3D-Konsolen als Vielfaches des Originals, 0 = Standard des Emulators.</summary>
+    public int InternalScale { get; set; }
 
     private readonly ConcurrentQueue<(string Key, string Value)> _optionChanges = new();
 
@@ -86,6 +91,7 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
     {
         if (_thread is not null) return;
         if (InputProvider is not null) InputProvider.StickAsDpad = !HasAnalogStick;
+        Volatile.Write(ref _heartbeat, Stopwatch.GetTimestamp()); // auch Hänger beim Laden bemerken
         _thread = new Thread(RunLoop) { IsBackground = true, Name = "Emulator" };
         _thread.Start();
     }
@@ -128,10 +134,19 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
         if (risingEdge)
         {
             _fastForwardToggled = !_fastForwardToggled;
+            Log(_fastForwardToggled ? "Schnellvorlauf an" : "Schnellvorlauf aus");
             Message?.Invoke(_fastForwardToggled ? "Schnellvorlauf an" : "Schnellvorlauf aus");
         }
         return _fastForwardToggled;
     }
+
+    /// <summary>Das Spiel ist geladen und die Schleife läuft (oder sollte laufen).</summary>
+    public bool IsLoaded => _loaded;
+    private volatile bool _loaded;
+
+    /// <summary>Wie lange der Emulator schon kein Bild mehr fertig bekommen hat (Pause zählt nicht als Hänger).</summary>
+    public TimeSpan Stalled => Volatile.Read(ref _heartbeat) is var beat and not 0 ? Stopwatch.GetElapsedTime(beat) : TimeSpan.Zero;
+    private long _heartbeat;
 
     public bool IsPaused => _paused;
     public void TogglePause() => _paused = !_paused;
@@ -141,7 +156,8 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
     public void Dispose()
     {
         _stopRequested = true;
-        _thread?.Join(5000);
+        // Großzügig warten: ein 3D-Core, der mitten im Aufräumen abgewürgt wird, kann den Grafiktreiber mitreißen.
+        _thread?.Join(TimeSpan.FromSeconds(12));
     }
 
     // ---------- Eingabe ----------
@@ -189,31 +205,39 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
     /// <param name="rgba">true: Ziel ist RGBA statt BGRA (Android/OpenGL ES kann BGRA-Bilder oft nicht hochladen)</param>
     public bool CopyFrame(ref long lastFrameId, IntPtr dst, int dstRowBytes, int width, int height, bool rgba = false)
     {
+        uint[] frame;
         lock (_frameLock)
         {
             if (_frameId == lastFrameId || _frontW != width || _frontH != height) return false;
-            fixed (uint* src = _front)
+            lastFrameId = _frameId;
+            _reading = frame = _front; // OnVideoFrame lässt dieses Bild in Ruhe, bis wir fertig sind
+        }
+
+        // Ohne Sperre kopieren, sonst müsste der Emulator bei großen Bildern jedes Mal ein paar Millisekunden warten
+        fixed (uint* src = frame)
+        {
+            for (int y = 0; y < height; y++)
             {
-                for (int y = 0; y < height; y++)
+                if (!rgba)
                 {
-                    if (!rgba)
-                    {
-                        Buffer.MemoryCopy(src + y * width, (byte*)dst + y * dstRowBytes, dstRowBytes, width * 4);
-                        continue;
-                    }
-                    var s = src + y * width;
-                    var d = (uint*)((byte*)dst + y * dstRowBytes);
-                    for (int x = 0; x < width; x++)
-                    {
-                        uint p = s[x];
-                        d[x] = (p & 0xFF00FF00) | ((p >> 16) & 0xFF) | ((p & 0xFF) << 16);
-                    }
+                    Buffer.MemoryCopy(src + y * width, (byte*)dst + y * dstRowBytes, dstRowBytes, width * 4);
+                    continue;
+                }
+                var s = src + y * width;
+                var d = (uint*)((byte*)dst + y * dstRowBytes);
+                for (int x = 0; x < width; x++)
+                {
+                    uint p = s[x];
+                    d[x] = (p & 0xFF00FF00) | ((p >> 16) & 0xFF) | ((p & 0xFF) << 16);
                 }
             }
-            lastFrameId = _frameId;
-            return true;
         }
+        lock (_frameLock) _reading = null;
+        return true;
     }
+
+    private uint[]? _reading;    // wird gerade vom Fenster kopiert
+    private uint[] _spare = [];  // Ersatz, falls das Fenster noch am vorletzten Bild liest
 
     // =====================================================================
     // Emulator-Thread
@@ -225,6 +249,9 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
     /// <summary>Pseudo-Optionen für den Transfer Pak (gehen nicht an den Core).</summary>
     public const string TransferPakPrefix = "dexhub:transferpak-";
     public const string TransferPakRom = TransferPakPrefix + "rom", TransferPakRam = TransferPakPrefix + "ram";
+    /// <summary>Pseudo-Option: diese Sicherung beim Start laden (Pfad aus <see cref="StateBackups"/>).</summary>
+    public const string LoadBackup = "dexhub:sicherung";
+    private const string PseudoOptionPrefix = "dexhub:";
     private const uint TransferPakGameType = 2; // mupen64plus-next: RETRO_GAME_TYPE_TRANSFERPAK
 
     private void RunLoop()
@@ -233,10 +260,9 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
         {
             CoreCatalog.EnsureSystemFiles(CoreName);
             if (LibretroCore.Trace) Log("Trace: lade Core");
-            _core = new LibretroCore(_corePath, this, AppSettings.SystemFolder, AppSettings.SavesFolder);
+            _core = new LibretroCore(_corePath, this, AppSettings.SystemFolder, AppSettings.SavesFolder,
+                CoreOptions.Where(o => !o.Key.StartsWith(PseudoOptionPrefix, StringComparison.Ordinal)), InternalScale);
             if (LibretroCore.Trace) Log("Trace: Core geladen");
-            foreach (var (key, value) in CoreOptions)
-                if (!key.StartsWith(TransferPakPrefix, StringComparison.Ordinal)) _core.OptionOverrides[key] = value;
 
             // N64 mit Transfer Pak (Pokémon Stadium): Game-Boy-Spiel und -Spielstand einstecken
             if (CoreOptions.TryGetValue(TransferPakRom, out var gbRom) && CoreOptions.TryGetValue(TransferPakRam, out var gbRam))
@@ -259,20 +285,34 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
             var clock = Stopwatch.StartNew();
             long nextFrame = clock.ElapsedTicks;
             int frameCounter = 0;
+            double MillisecondsLeft() => (nextFrame + ticksPerFrame - clock.ElapsedTicks) * 1000.0 / Stopwatch.Frequency;
+            Func<double> millisecondsLeft = MillisecondsLeft;
 
             Message?.Invoke($"{Game.Title} gestartet ({_core.LibraryName})");
-            TryAutoResume();
+            StartBackups();
             Log($"Core {_core.LibraryName} {_core.LibraryVersion}, {fps:0.##} fps");
 
+            _loaded = true;
             while (!_stopRequested && !_core.ShutdownRequested)
             {
+                Volatile.Write(ref _heartbeat, Stopwatch.GetTimestamp());
+                // Manche Spiele schalten unterwegs zwischen 50 und 60 Hz um (z. B. europäische GameCube-Spiele)
+                if (_core.AvInfo.Timing.Fps is > 1 and var current && current != fps)
+                {
+                    Log($"Bildrate gewechselt: {fps:0.##} -> {current:0.##}");
+                    fps = current;
+                    ticksPerFrame = (long)(Stopwatch.Frequency / fps);
+                }
                 HandleStateRequest();
                 while (_optionChanges.TryDequeue(out var change)) _core.SetOption(change.Key, change.Value);
 
                 if (_paused)
                 {
+                    _core.FinishPicture(TimeSpan.FromSeconds(1));
+                    BackupIfDue(millisecondsLeft);
                     Thread.Sleep(16);
                     nextFrame = clock.ElapsedTicks;
+                    _stats?.Restart(nextFrame);
                     continue;
                 }
 
@@ -285,10 +325,23 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
                 HandlePadHotkeys(pad);
                 CheckQuitCombo();
 
+                if (Rewind(_rewindKey || pad.Has(HotkeyAction.Rewind)))
+                {
+                    nextFrame += ticksPerFrame;
+                    if (clock.ElapsedTicks - nextFrame > ticksPerFrame * 5) nextFrame = clock.ElapsedTicks;
+                    WaitUntil(clock, nextFrame);
+                    _stats?.Restart(clock.ElapsedTicks);
+                    continue;
+                }
+                RememberForRewind(frameCounter);
+
                 if (LibretroCore.Trace && frameCounter < 3) Log($"Trace: Bild {frameCounter}");
                 _core.RunFrame();
                 if (LibretroCore.Trace && frameCounter < 3) Log($"Trace: Bild {frameCounter} fertig");
                 FlushAudio(fastForward);
+                if (_pendingState is not null) TryPendingState();
+                if (frameCounter is 5 or 6 && BackupInterval > TimeSpan.Zero) WarmUpBackup();
+                BackupIfDue(millisecondsLeft);
 
                 // Etwa alle 5 Sekunden prüfen, ob das Spiel gespeichert hat
                 if (++frameCounter % 300 == 0) WriteSramIfChanged();
@@ -302,8 +355,15 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
                 else
                     nextFrame += ticksPerFrame;
                 long now = clock.ElapsedTicks;
+                long due = nextFrame, pictureBefore = _core.PictureTicks;
                 if (now - nextFrame > ticksPerFrame * 5) nextFrame = now; // zu weit hinterher -> neu anfangen
+                _core.FinishPicture(Stopwatch.GetElapsedTime(now, nextFrame));
+                bool blockDone = _stats is not null && !fastForward && _stats.Add(now + _core.PictureTicks - pictureBefore, due);
                 WaitUntil(clock, nextFrame);
+                if (_stats is null) continue;
+                if (blockDone) ReportStats();
+                if (blockDone || fastForward) _stats.Restart(clock.ElapsedTicks);
+                else _stats.NextFrame(clock.ElapsedTicks);
             }
 
             WriteSramIfChanged();
@@ -311,11 +371,14 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
             var finalSram = _core.SaveRam;
             if (!finalSram.IsEmpty)
                 Log($"Spielstand beim Beenden: Prüfsumme {Checksum(finalSram)}");
-            if (frameCounter > 60) WriteAutoState(); // nicht sichern, wenn das Spiel gar nicht richtig lief
+            _backupWriter?.Wait(5000);
+            if (frameCounter > 60 && WriteAutoState()) // nicht sichern, wenn das Spiel gar nicht richtig lief
+                StateBackups.ClearRunning(BackupFolder);
         }
         catch (Exception ex)
         {
             Log("Spiel abgebrochen: " + ex);
+            Volatile.Write(ref _heartbeat, 0); // kein Hänger, sondern ein gemeldeter Fehler
             Failed?.Invoke(ex.Message);
         }
         finally
@@ -403,26 +466,350 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
     private void TryAutoResume()
     {
         if (!AutoResume || _core is null || !File.Exists(AutoStatePath)) return;
-        if (_core.LoadState(File.ReadAllBytes(AutoStatePath)))
-            Message?.Invoke("Fortgesetzt, wo du aufgehört hast");
-        else
-            Log("Automatische Sicherung konnte nicht geladen werden: " + AutoStatePath);
+        LoadWhenReady(File.ReadAllBytes(AutoStatePath), "Fortgesetzt, wo du aufgehört hast", "Fortsetzen ging nicht, das Spiel startet normal");
     }
 
-    private void WriteAutoState()
+    private (byte[] State, string Success, string Failure)? _pendingState;
+    private int _pendingTries;
+
+    /// <summary>Manche Cores (Dolphin) nehmen einen Zustand erst an, wenn das Spiel schon läuft: dann nach jedem Bild erneut versuchen.</summary>
+    private void LoadWhenReady(byte[] state, string success, string failure)
+    {
+        _pendingState = (state, success, failure);
+        _pendingTries = 0;
+        TryPendingState();
+    }
+
+    private void TryPendingState()
+    {
+        if (_pendingState is not { } pending || _core is null) return;
+        if (_core.LoadState(pending.State))
+        {
+            _pendingState = null;
+            Log(pending.Success);
+            Message?.Invoke(pending.Success);
+        }
+        else if (++_pendingTries > 120)
+        {
+            _pendingState = null;
+            Log(pending.Failure);
+            Message?.Invoke(pending.Failure);
+        }
+    }
+
+    private bool WriteAutoState()
     {
         try
         {
             var state = _core?.SaveState();
-            if (state is null) return;
+            if (state is null) return false;
             var tmp = AutoStatePath + ".tmp";
             File.WriteAllBytes(tmp, state);
             File.Move(tmp, AutoStatePath, overwrite: true);
+            return true;
         }
         catch (Exception ex)
         {
             Log("Automatische Sicherung fehlgeschlagen: " + ex.Message);
+            return false;
         }
+    }
+
+    // ---------- Zurückspulen ----------
+
+    /// <summary>Wie weit man zurückspulen kann. 0 = aus. Nur für Game Boy, Color und Advance (kleine, schnelle Zustände).</summary>
+    public int RewindSeconds { get; set; }
+
+    private const int RewindEveryFrames = 2; // ein Zustand je zwei Bilder: zurück geht es doppelt so schnell
+    private const long RewindMaxBytes = 128L << 20;
+    private volatile bool _rewindKey;
+    private RewindBuffer? _rewind;
+    private byte[] _rewindState = [];
+    private bool _rewinding;
+
+    /// <summary>Zustand der Zurückspul-Taste (Tastatur).</summary>
+    public void SetRewind(bool pressed) => _rewindKey = pressed;
+
+    /// <summary>Beim Linkkabel nicht: Das andere Spiel würde nicht mit zurückgehen.</summary>
+    private bool CanRewind => RewindSeconds > 0
+        && Game.Info.Platform is Platform.GameBoy or Platform.GameBoyColor or Platform.GameBoyAdvance
+        && !CoreOptions.Any(o => o.Key.Contains("link", StringComparison.OrdinalIgnoreCase) && o.Key.StartsWith("gambatte", StringComparison.Ordinal));
+
+    private void RememberForRewind(int frame)
+    {
+        if (frame % RewindEveryFrames != 0 || _core is null || RewindSeconds <= 0) return;
+        if (_rewind is null)
+        {
+            if (!CanRewind) { RewindSeconds = 0; return; }
+            _rewind = new RewindBuffer(RewindSeconds * 60 / RewindEveryFrames, RewindMaxBytes);
+        }
+        int size = _core.SaveStateInto(ref _rewindState);
+        if (size > 0) _rewind.Push(_rewindState.AsSpan(0, size));
+    }
+
+    /// <summary>Taste gehalten: einen Schritt zurück und dieses Bild zeigen. true = dieses Bild ist erledigt.</summary>
+    private bool Rewind(bool pressed)
+    {
+        if (!pressed || _rewind is null || _core is null)
+        {
+            if (_rewinding) Message?.Invoke("Weiter geht’s");
+            _rewinding = false;
+            return false;
+        }
+        if (!_rewinding) Message?.Invoke("◀◀ Zurückspulen");
+        _rewinding = true;
+
+        if (_rewind.StepBack() is not { } state) return true; // Anfang erreicht: Bild steht, bis losgelassen wird
+        _core.LoadState(state);
+        Volatile.Write(ref _effectiveButtons, 0);
+        _analog = default;
+        _core.RunFrame();
+        _audioCount = 0; // rückwärts kein Ton
+        return true;
+    }
+
+    // ---------- Bildschirmfoto ----------
+
+    private int _photoBusy;
+
+    /// <summary>Speichert das aktuelle Spielbild in Originalauflösung (im Hintergrund, darf von jedem Thread kommen).</summary>
+    public void TakeScreenshot()
+    {
+        uint[] pixels;
+        int width, height;
+        lock (_frameLock)
+        {
+            (width, height) = (_frontW, _frontH);
+            if (width == 0 || height == 0 || Interlocked.Exchange(ref _photoBusy, 1) != 0) return;
+            pixels = _front.AsSpan(0, width * height).ToArray();
+        }
+        var folder = Screenshots.FolderFor(AppSettings.ActiveProfile, Game.RomPath);
+        var time = DateTime.Now;
+        Task.Run(() =>
+        {
+            try
+            {
+                Screenshots.Write(folder, pixels, width, height, time);
+                Message?.Invoke("Bildschirmfoto gespeichert (Rechtsklick auf das Spiel: Fotos)");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Message?.Invoke("Bildschirmfoto fehlgeschlagen: " + ex.Message);
+            }
+            finally { Volatile.Write(ref _photoBusy, 0); }
+        });
+    }
+
+    // ---------- Diagnose ----------
+
+    /// <summary>
+    /// DEXHUB_DUMP=Ordner: alle 300 Bilder ein PNG und die gemessene Bildrate ausgeben.
+    /// DEXHUB_STATS=1: nur die Messwerte, ohne PNG.
+    /// </summary>
+    private static readonly string? DumpFolder = Environment.GetEnvironmentVariable("DEXHUB_DUMP") is { Length: > 0 } dir ? dir : null;
+    private readonly FrameStats? _stats =
+        DumpFolder is not null || Environment.GetEnvironmentVariable("DEXHUB_STATS") == "1" ? new() : null;
+    private int _dumpNumber, _reportedLatePictures;
+    private long _reportedPictureTicks;
+    private uint[] _dumpBuffer = [];
+    private Task? _dumpWriter;
+
+    private void ReportStats()
+    {
+        Log($"Diagnose: {_stats!.FramesPerSecond:0.0} Bilder/s, {_frontW}x{_frontH}, {_stats.Late} von {_stats.Frames} zu spät, längstes {_stats.LongestMs:0.0} ms" +
+            (_core!.UsesHardwareRendering ? $", Bild holen im Schnitt {(_core.PictureTicks - _reportedPictureTicks) * 1000.0 / Stopwatch.Frequency / _stats.Frames:0.0} ms, {_core.LatePictures - _reportedLatePictures} erst beim nächsten Bild" : ""));
+        (_reportedPictureTicks, _reportedLatePictures) = (_core.PictureTicks, _core.LatePictures);
+        if (DumpFolder is null || _frontW == 0 || _dumpWriter is { IsCompleted: false }) return;
+
+        // Nur die Kopie hier, das Packen dauert bei 4x länger als mehrere Bilder
+        int width, height;
+        lock (_frameLock)
+        {
+            (width, height) = (_frontW, _frontH);
+            if (_dumpBuffer.Length < width * height) _dumpBuffer = new uint[width * height];
+            Array.Copy(_front, _dumpBuffer, width * height);
+        }
+        var (pixels, path) = (_dumpBuffer, Path.Combine(DumpFolder, $"{CoreName}-{++_dumpNumber:000}.png"));
+        _dumpWriter = Task.Run(() =>
+        {
+            try { MiniPng.Write(path, pixels, width, height); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log("Diagnosebild: " + ex.Message); }
+        });
+    }
+
+    // ---------- Sicherung alle paar Minuten ----------
+
+    /// <summary>Abstand der automatischen Sicherungen. 0 = aus. Zum Testen änderbar mit DEXHUB_BACKUP_SECONDS.</summary>
+    public TimeSpan BackupInterval { get; set; } =
+        int.TryParse(Environment.GetEnvironmentVariable("DEXHUB_BACKUP_SECONDS"), out var s)
+            ? TimeSpan.FromSeconds(s) : TimeSpan.FromMinutes(5);
+
+    public string BackupFolder => StateBackups.FolderFor(AppSettings.ActiveProfile, Game.RomPath);
+
+    private byte[] _backupBuffer = [];
+    private Task? _backupWriter;
+    private long _nextBackup;
+
+    // ---------- Unauffälliger Moment für langsame Abzüge ----------
+
+    private static readonly TimeSpan SlowBackup = TimeSpan.FromMilliseconds(9);
+    private TimeSpan _backupTook;
+    private uint _lastFrameHash;
+    private int _stillFrames, _idleFrames, _flatFrames;
+
+    /// <summary>
+    /// Kurz nach dem Start zweimal abziehen: Das erste Mal belegt den Speicher (dauert am längsten, fällt hier
+    /// aber nicht auf), das zweite Mal zeigt, wie lange es bei diesem Core wirklich dauert.
+    /// </summary>
+    private void WarmUpBackup()
+    {
+        long start = Stopwatch.GetTimestamp();
+        _core!.SaveStateInto(ref _backupBuffer);
+        _backupTook = Stopwatch.GetElapsedTime(start);
+        BackupPreview(); // der erste Aufruf dauert länger, also auch jetzt
+    }
+
+    private (uint[] Pixels, int Width, int Height) BackupPreview()
+    {
+        lock (_frameLock)
+            return _frontW > 0 && _frontH > 0 ? MiniPng.Shrink(_front, _frontW, _frontH, 320) : ([], 0, 0);
+    }
+
+    private (uint[] Pixels, int Width, int Height) _goodPreview = ([], 0, 0);
+    private long _nextPreview;
+
+    /// <summary>
+    /// Kurz vor einer Sicherung einmal pro Sekunde ein Vorschaubild zurücklegen: Gesichert wird gern in einer
+    /// Schwarzblende, und davon hätte man in der Auswahl nichts.
+    /// </summary>
+    private void RememberPreview()
+    {
+        long now = Stopwatch.GetTimestamp();
+        if (now < _nextPreview || now < _nextBackup - 5 * Stopwatch.Frequency) return;
+        _nextPreview = now + Stopwatch.Frequency;
+        var preview = BackupPreview();
+        if (MiniPng.ShowsSomething(preview.Pixels)) _goodPreview = preview;
+    }
+
+    /// <summary>
+    /// Pause, Fenster im Hintergrund, stehendes Bild (Ladebildschirm, Textbox) oder einfarbiges Bild (Schwarzblende). Kommt das 2 Minuten lang
+    /// nicht vor, reicht eine Sekunde ohne Tastendruck; nach 5 Minuten wird auf jeden Fall gesichert.
+    /// </summary>
+    private bool IsQuietMoment()
+    {
+        if (_paused || !_acceptControllerInput) return true;
+
+        uint hash = 17, different = 0;
+        lock (_frameLock)
+            for (int i = 0; i < _frontW * _frontH; i += 61)
+            {
+                hash = hash * 31 + _front[i];
+                different |= _front[i] ^ _front[0];
+            }
+        _flatFrames = (different & 0xFFFFFF) == 0 ? _flatFrames + 1 : 0;
+        _stillFrames = hash == _lastFrameHash ? _stillFrames + 1 : 0;
+        _lastFrameHash = hash;
+        _idleFrames = Volatile.Read(ref _effectiveButtons) == 0 && _analog == default && !_pointerPressed ? _idleFrames + 1 : 0;
+        if (_stillFrames >= 20 || _flatFrames >= 3) return true;
+
+        var late = Stopwatch.GetElapsedTime(_nextBackup);
+        return late > TimeSpan.FromMinutes(2) && _idleFrames >= 60 || late > TimeSpan.FromMinutes(5);
+    }
+
+    /// <summary>Beim Start: gewünschte Sicherung laden, nach einem Absturz die neueste, sonst normal fortsetzen.</summary>
+    private void StartBackups()
+    {
+        _nextBackup = Stopwatch.GetTimestamp() + (long)(BackupInterval.TotalSeconds * Stopwatch.Frequency);
+        try
+        {
+            if (CoreOptions.TryGetValue(LoadBackup, out var wanted))
+            {
+                // Der Zustand enthält auch den Spielstand von damals: den jetzigen vorher aufheben
+                if (File.Exists(SaveRamPath))
+                    File.Copy(SaveRamPath, Path.Combine(AppSettings.BackupsFolder,
+                        $"{DateTime.Now:yyyy-MM-dd_HH-mm-ss}_{AppSettings.SafeName(AppSettings.ActiveProfile)}_{Path.GetFileName(SaveRamPath)}"), overwrite: true);
+                LoadWhenReady(StateBackups.Read(wanted), "Sicherung geladen", "Sicherung konnte nicht geladen werden");
+            }
+            else if (AutoResume && StateBackups.AfterCrash(BackupFolder, SaveRamPath) is { } crash)
+            {
+                // Ohne eigenen Spielstand-Speicher (GameCube, Wii, 3DS) wissen wir nicht, ob danach noch im
+                // Spiel gespeichert wurde – dann nur darauf hinweisen
+                if (_core!.SaveRam.IsEmpty)
+                {
+                    Message?.Invoke($"Nicht sauber beendet. Sicherung von {crash.Time:HH:mm} Uhr: Rechtsklick auf das Spiel");
+                    TryAutoResume();
+                }
+                else
+                {
+                    LoadWhenReady(StateBackups.Read(crash.Path), $"Nach Absturz fortgesetzt: Sicherung von {crash.Time:HH:mm} Uhr",
+                        "Sicherung konnte nicht geladen werden");
+                    return; // Merkdatei bleibt, falls es gleich wieder abstürzt
+                }
+            }
+            else TryAutoResume();
+            StateBackups.MarkRunning(BackupFolder);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            Log("Sicherung laden: " + ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Nur der Abzug aus dem Core läuft hier im Emulator-Thread, direkt nach einem Bild (also in der freien Zeit
+    /// bis zum nächsten). Packen, Schreiben und Aufräumen passieren im Hintergrund.
+    /// </summary>
+    /// <remarks>
+    /// Bei langsamen Cores (Wii, GameCube) dauert der Abzug länger als ein Bild. Dort auf einen Moment warten,
+    /// in dem das niemand sieht – siehe IsQuietMoment.
+    /// </remarks>
+    private void BackupIfDue(Func<double> millisecondsLeft)
+    {
+        if (BackupInterval <= TimeSpan.Zero || _core is null) return;
+        RememberPreview();
+        if (Stopwatch.GetTimestamp() < _nextBackup) return;
+        if (_backupTook > SlowBackup && !IsQuietMoment()) return;
+        if (_backupWriter is { IsCompleted: false }) return; // Platte noch beschäftigt: beim nächsten Bild wieder schauen
+        _nextBackup = Stopwatch.GetTimestamp() + (long)(BackupInterval.TotalSeconds * Stopwatch.Frequency);
+
+        WriteSramIfChanged(); // sonst sähe der Spielstand später neuer aus als die Sicherung
+        _core.FinishPicture(TimeSpan.FromSeconds(1)); // steht das Bild gleich kurz, dann wenigstens das neueste
+        long start = Stopwatch.GetTimestamp();
+        int size = _core.SaveStateInto(ref _backupBuffer);
+        var took = Stopwatch.GetElapsedTime(start);
+        // Gleich klein abgreifen: das volle Bild wäre bei 4x über 20 MB groß
+        var preview = BackupPreview();
+        if (_goodPreview.Pixels.Length > 0 && !MiniPng.ShowsSomething(preview.Pixels)) preview = _goodPreview;
+        _goodPreview = ([], 0, 0);
+        double left = millisecondsLeft(); // Zeit bis zum nächsten Bild; negativ = Bild kam zu spät
+        _backupTook = took;
+        _stillFrames = _flatFrames = 0;
+        if (size == 0) return;
+
+        var core = _core;
+        var (buffer, folder, time) = (_backupBuffer, BackupFolder, DateTime.Now);
+        _backupWriter = Task.Factory.StartNew(() =>
+        {
+            var priority = Thread.CurrentThread.Priority;
+            try
+            {
+                Thread.CurrentThread.Priority = ThreadPriority.Lowest;
+                size = core.UsedLength(buffer.AsSpan(0, size));
+                var path = StateBackups.Write(folder, buffer.AsSpan(0, size), time, file =>
+                {
+                    if (preview.Pixels.Length > 0) MiniPng.Write(file, preview.Pixels, preview.Width, preview.Height);
+                });
+                Log($"Sicherung: {Path.GetFileName(path)}, Abzug {took.TotalMilliseconds:0.0} ms (danach {left:0.0} ms Luft), {size / 1024} KB, gepackt {new FileInfo(path).Length / 1024} KB");
+            }
+            catch (Exception ex)
+            {
+                Log("Sicherung fehlgeschlagen: " + ex.Message);
+            }
+            finally
+            {
+                Thread.CurrentThread.Priority = priority;
+            }
+        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
 
     // ---------- Spielstand (SRAM) ----------
@@ -487,6 +874,8 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
     public void OnVideoFrame(IntPtr data, int width, int height, int pitch, RetroPixelFormat format)
     {
         int count = width * height;
+        lock (_frameLock)
+            if (ReferenceEquals(_back, _reading)) (_back, _spare) = (_spare, _back);
         if (_back.Length != count) _back = new uint[count];
 
         var srcBase = (byte*)data;
@@ -495,12 +884,15 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
             for (int y = 0; y < height; y++)
             {
                 var dst = dstBase + y * width;
-                var row = srcBase + y * pitch;
+                var row = srcBase + (nint)y * pitch;
                 switch (format)
                 {
                     case RetroPixelFormat.XRGB8888:
                         var src32 = (uint*)row;
-                        for (int x = 0; x < width; x++) dst[x] = src32[x] | 0xFF000000;
+                        int i = 0;
+                        for (var opaque = new Vector<uint>(0xFF000000); i <= width - Vector<uint>.Count; i += Vector<uint>.Count)
+                            Unsafe.WriteUnaligned(dst + i, Unsafe.ReadUnaligned<Vector<uint>>(src32 + i) | opaque);
+                        for (; i < width; i++) dst[i] = src32[i] | 0xFF000000;
                         break;
 
                     case RetroPixelFormat.RGB565:
@@ -663,6 +1055,7 @@ public sealed unsafe class EmulatorSession : ICoreHost, IDisposable
         _previousPadHotkeys = pad.Hotkeys;
         if ((newlyPressed & (1 << (int)HotkeyAction.SaveState)) != 0) RequestSaveState();
         if ((newlyPressed & (1 << (int)HotkeyAction.LoadState)) != 0) RequestLoadState();
+        if ((newlyPressed & (1 << (int)HotkeyAction.Screenshot)) != 0) TakeScreenshot();
 
         foreach (var action in new[] { HotkeyAction.NextDsLayout, HotkeyAction.SwapDsScreens, HotkeyAction.NextEffect,
                                        HotkeyAction.PreviousStateSlot, HotkeyAction.NextStateSlot,

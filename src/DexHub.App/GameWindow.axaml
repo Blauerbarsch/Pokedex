@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:DexHub.App"
+        xmlns:video="using:DexHub.App.Video"
         x:Class="DexHub.App.GameWindow"
         Title="DexHub"
         Width="800" Height="640"
@@ -18,6 +19,9 @@
       <Image x:Name="ScreenB" Stretch="Fill" IsVisible="False" />
     </Canvas>
 
+    <!-- Dasselbe Bild mit Shader (Upscaling, Röhrenfernseher) -->
+    <video:ShaderScreens x:Name="Shaders" IsVisible="False" IsHitTestVisible="False" ClipToBounds="True" />
+
     <!-- Scanlines / LCD-Raster -->
     <local:EffectOverlay x:Name="Effects" IsHitTestVisible="False" />
 
@@ -33,6 +37,21 @@
             Margin="12" Padding="12,5" CornerRadius="10" Background="#D01A1D23"
             BorderBrush="#F5C542" BorderThickness="1">
       <TextBlock x:Name="HuntText" Foreground="#FFD54F" FontWeight="SemiBold" FontSize="16" />
+    </Border>
+
+    <!-- Emulator reagiert nicht mehr -->
+    <Border x:Name="StallPanel" IsVisible="False" MaxWidth="460" Margin="20" Padding="22" CornerRadius="14"
+            Background="#F51A1D23" BorderBrush="#DC0A2D" BorderThickness="1"
+            HorizontalAlignment="Center" VerticalAlignment="Center">
+      <StackPanel Spacing="14">
+        <TextBlock x:Name="StallTitle" FontSize="18" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap" />
+        <TextBlock x:Name="StallText" Foreground="#C9CFDA" TextWrapping="Wrap" />
+        <WrapPanel>
+          <Button Content="Ohne Fortsetzen neu starten" Margin="0,0,8,8" Click="OnRestartFreshClick" />
+          <Button Content="Weiter warten" Margin="0,0,8,8" Click="OnKeepWaitingClick" />
+          <Button Content="Beenden" Margin="0,0,8,8" Click="OnQuitStalledClick" />
+        </WrapPanel>
+      </StackPanel>
     </Border>
 
     <Border x:Name="OsdBorder" IsVisible="False"

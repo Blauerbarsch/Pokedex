@@ -17,7 +17,7 @@ public partial class GameWindow : Window
 {
     public const string ControlsHelp =
         "Steuerung: Pfeiltasten · X = A · Y = B · Enter = Start · Rücktaste = Select · Leertaste = Schnellvorlauf · " +
-        "P = Pause · F5/F9 = Schnellspeichern/-laden (F6/F7 = Platz) · F11 = Vollbild · F4 = Bildeffekt · DS: F2 = Anordnung, F3 = tauschen, " +
+        "P = Pause · F5/F9 = Schnellspeichern/-laden (F6/F7 = Platz) · F11 = Vollbild · F4 = Bildeffekt · F12 = Foto · Tabulator = Zurückspulen (GB/GBC/GBA) · DS: F2 = Anordnung, F3 = tauschen, " +
         "Touch per Maus/Finger oder rechtem Stick · Beim Schließen wird automatisch gesichert (Belegung änderbar im Tab Steuerung)";
 
     private AppSettings _settings;
@@ -107,6 +107,15 @@ public partial class GameWindow : Window
         playTimer.Tick += (_, _) => FlushPlayTime(playClock);
         Opened += (_, _) => playTimer.Start();
 
+        var stallTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        stallTimer.Tick += (_, _) => CheckStalled();
+        Opened += (_, _) => stallTimer.Start();
+        Closed += (_, _) => stallTimer.Stop();
+
+        // Für Tests: DEXHUB_CLOSE_AFTER=Sekunden schließt das Fenster wie ein Klick auf das X
+        if (int.TryParse(Environment.GetEnvironmentVariable("DEXHUB_CLOSE_AFTER"), out var closeAfter))
+            Opened += (_, _) => DispatcherTimer.RunOnce(Close, TimeSpan.FromSeconds(closeAfter));
+
         Closing += (_, _) => SaveWindowPlacement();
 
         Closed += (_, _) =>
@@ -117,6 +126,42 @@ public partial class GameWindow : Window
             _session.Dispose(); // hält den Emulator an und speichert den Spielstand
         };
     }
+
+    // ---------- Hänger erkennen ----------
+
+    private TimeSpan _stallLimit = TimeSpan.Zero;
+    private bool _stallLoaded;
+
+    /// <summary>Kommt lange kein Bild mehr, sagen, was los ist – statt nur schwarz zu bleiben.</summary>
+    private void CheckStalled()
+    {
+        // 3D-Konsolen übersetzen beim ersten Mal Shader, das darf länger dauern
+        if (_stallLimit == TimeSpan.Zero) _stallLimit = TimeSpan.FromSeconds(!_session.IsLoaded ? 30 : _session.HasAnalogStick ? 20 : 8);
+
+        // Große Spiele vom Netzlaufwerk brauchen zum Laden länger; danach gilt die kürzere Grenze
+        if (_session.IsLoaded && !_stallLoaded) (_stallLoaded, _stallLimit) = (true, TimeSpan.FromSeconds(_session.HasAnalogStick ? 20 : 8));
+
+        bool stalled = _session.Stalled > _stallLimit;
+        if (stalled == StallPanel.IsVisible) return;
+        StallPanel.IsVisible = stalled;
+        if (!stalled) return;
+
+        bool started = _session.FrameSize.Width > 0;
+        Console.WriteLine($"[DexHub] Hänger: seit {_session.Stalled.TotalSeconds:0} s kein Bild ({(started ? "mitten im Spiel" : "beim Start")})");
+        StallTitle.Text = started ? "Der Emulator hängt" : "Das Spiel startet nicht";
+        StallText.Text = $"{_session.Game.Title} liefert seit {_session.Stalled.TotalSeconds:0} Sekunden kein Bild mehr. " +
+            "Ohne Fortsetzen startet das Spiel wie nach dem Einschalten und lädt deinen letzten Spielstand aus dem Spiel.";
+    }
+
+    private void OnKeepWaitingClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        StallPanel.IsVisible = false;
+        _stallLimit = _session.Stalled + TimeSpan.FromSeconds(20);
+    }
+
+    // Der Emulator-Thread hängt im Core und lässt sich nicht anhalten: Prozess direkt beenden
+    private void OnRestartFreshClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Environment.Exit(DesktopPlatform.RestartFreshExitCode);
+    private void OnQuitStalledClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Environment.Exit(0);
 
     private VideoSettings Video => _settings.VideoFor(_platform);
 
@@ -185,9 +230,6 @@ public partial class GameWindow : Window
         _session.FastForwardSpeed = _settings.FastForwardSpeed;
         _session.FastForwardMode = _settings.FastForwardMode;
 
-        var mode = Video.Smooth ? BitmapInterpolationMode.HighQuality : BitmapInterpolationMode.None;
-        RenderOptions.SetBitmapInterpolationMode(ScreenA, mode);
-        RenderOptions.SetBitmapInterpolationMode(ScreenB, mode);
         _croppedFor = null; // Ausschnitte neu aufbauen
     }
 
@@ -215,7 +257,7 @@ public partial class GameWindow : Window
             using (var fb = _bitmap.Lock())
                 updated = _session.CopyFrame(ref _lastFrameId, fb.Address, fb.RowBytes, w, h);
 
-            ArrangeScreens(w, h);
+            ArrangeScreens(w, h, updated);
             if (updated)
             {
                 ScreenA.InvalidateVisual();
@@ -231,7 +273,7 @@ public partial class GameWindow : Window
     private bool IsSplitDs(int w, int h) => _platform == GamePlatform.NintendoDS && h * 2 == w * 3;
 
     /// <summary>Berechnet, welcher Teil des Spielbilds wo und wie groß im Fenster erscheint.</summary>
-    private void ArrangeScreens(int w, int h)
+    private void ArrangeScreens(int w, int h, bool newFrame)
     {
         var video = Video;
 
@@ -313,7 +355,26 @@ public partial class GameWindow : Window
         if (screens.Count > 1) Place(ScreenB, screens[1].Dest);
 
         _screens = screens;
-        Effects.Update(video.Effect, screens);
+
+        // Hoch aufgelöste Bilder (3D-Konsolen) sind keine Pixelgrafik: dort nur weich verkleinern oder vergrößern
+        bool pixelArt = a.Width <= 400;
+        var filter = pixelArt ? video.ActiveFilter : PixelFilter.Smooth;
+        bool crt = video.Effect == OverlayEffect.Crt;
+        bool shader = crt || filter is PixelFilter.Even or PixelFilter.Xbr;
+        Shaders.IsVisible = shader;
+        ScreenA.IsVisible = !shader;
+        if (shader)
+        {
+            ScreenB.IsVisible = false;
+            Shaders.Update(_bitmap, screens, filter == PixelFilter.Xbr, crt, newFrame);
+        }
+        var mode = filter == PixelFilter.Smooth ? BitmapInterpolationMode.HighQuality : BitmapInterpolationMode.None;
+        if (RenderOptions.GetBitmapInterpolationMode(ScreenA) != mode)
+        {
+            RenderOptions.SetBitmapInterpolationMode(ScreenA, mode);
+            RenderOptions.SetBitmapInterpolationMode(ScreenB, mode);
+        }
+        Effects.Update(crt ? OverlayEffect.None : video.Effect, screens);
     }
 
     private static void Place(Control control, Rect rect)
@@ -440,6 +501,8 @@ public partial class GameWindow : Window
                 if (TryMapKey(e.Key, out var button)) { _session.SetButton(button, true); handled = true; }
                 if (IsHotkey(e.Key, HotkeyAction.FastForward)) { _session.SetFastForward(true); handled = true; }
                 if (IsHotkey(e.Key, HotkeyAction.Touch)) { _session.SetKeyboardTouch(true); handled = true; }
+                if (IsHotkey(e.Key, HotkeyAction.Rewind)) { _session.SetRewind(true); handled = true; }
+                if (IsHotkey(e.Key, HotkeyAction.Screenshot)) { _session.TakeScreenshot(); handled = true; }
                 if (IsHotkey(e.Key, HotkeyAction.SaveState)) { _session.RequestSaveState(); handled = true; }
                 if (IsHotkey(e.Key, HotkeyAction.LoadState)) { _session.RequestLoadState(); handled = true; }
                 foreach (var action in new[] { HotkeyAction.NextDsLayout, HotkeyAction.SwapDsScreens, HotkeyAction.NextEffect,
@@ -464,6 +527,11 @@ public partial class GameWindow : Window
             _session.SetFastForward(false);
             e.Handled = true;
         }
+        if (IsHotkey(e.Key, HotkeyAction.Rewind))
+        {
+            _session.SetRewind(false);
+            e.Handled = true;
+        }
         if (IsHotkey(e.Key, HotkeyAction.Touch))
         {
             _session.SetKeyboardTouch(false);
@@ -476,6 +544,7 @@ public partial class GameWindow : Window
     {
         foreach (var b in Enum.GetValues<JoypadButton>()) _session.SetButton(b, false);
         _session.SetFastForward(false);
+        _session.SetRewind(false);
         _session.SetKeyboardTouch(false);
     }
 

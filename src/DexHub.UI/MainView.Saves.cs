@@ -287,6 +287,7 @@ public partial class MainView
 
     private static void MoveAutoStateToBackup(string profile, GameEntry game)
     {
+        DexHub.Core.Emulation.StateBackups.ClearRunning(DexHub.Core.Emulation.StateBackups.FolderFor(profile, game.RomPath));
         var state = Path.Combine(AppSettings.StatesFolderFor(profile), Path.GetFileNameWithoutExtension(game.RomPath) + ".auto.state");
         if (!File.Exists(state)) return;
         File.Move(state, Path.Combine(AppSettings.BackupsFolder,

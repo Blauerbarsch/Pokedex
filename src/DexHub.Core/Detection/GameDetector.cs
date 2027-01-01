@@ -20,6 +20,7 @@ public static class GameDetector
         [".gcm"] = Platform.GameCube,
         [".rvz"] = Platform.GameCube,
         [".ciso"] = Platform.GameCube,
+        [".gcz"] = Platform.GameCube, // gepackt: der Header ist nicht lesbar, Titel kommt aus dem Dateinamen
         [".wbfs"] = Platform.Wii,
         [".3ds"] = Platform.Nintendo3DS,
         [".cci"] = Platform.Nintendo3DS,

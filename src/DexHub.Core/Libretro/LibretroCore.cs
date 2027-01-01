@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace DexHub.Core.Libretro;
@@ -75,6 +76,8 @@ public sealed unsafe class LibretroCore : IDisposable
     /// <summary>Optionen, die wir abweichend vom Standard setzen wollen (vor LoadGame füllen).</summary>
     public Dictionary<string, string> OptionOverrides { get; } = [];
 
+    private readonly int _internalScale;
+
     private readonly List<CoreOptionDefinition> _optionDefinitions = [];
 
     /// <summary>Alle Optionen, die der Core angemeldet hat.</summary>
@@ -88,8 +91,13 @@ public sealed unsafe class LibretroCore : IDisposable
         _variablesChanged = true;
     }
 
-    public LibretroCore(string corePath, ICoreHost host, string systemDirectory, string saveDirectory)
+    /// <param name="options">Eigene Werte für Optionen. Schon hier nötig: Dolphin liest sie, bevor ein Spiel geladen ist.</param>
+    /// <param name="internalScale">Innere Auflösung, 0 = Standard des Cores. Werte in <paramref name="options"/> gehen vor.</param>
+    public LibretroCore(string corePath, ICoreHost host, string systemDirectory, string saveDirectory,
+        IEnumerable<KeyValuePair<string, string>>? options = null, int internalScale = 0)
     {
+        foreach (var (key, value) in options ?? []) OptionOverrides[key] = value;
+        _internalScale = internalScale;
         _corePath = corePath;
         _host = host;
         _systemDirectory = systemDirectory;
@@ -281,17 +289,41 @@ public sealed unsafe class LibretroCore : IDisposable
         return false;
     }
 
+    /// <summary>
+    /// Dolphin wartet in retro_serialize_size auf seinen CPU-Thread – im Einzelkern-Modus ist das der aufrufende
+    /// Thread selbst, das Spiel bleibt für immer stehen. Der Abzug selbst hat das Problem nicht. Deshalb dort
+    /// nicht fragen, sondern großzügig Platz anbieten (Wii: 88 MB Arbeitsspeicher plus Grafikdaten).
+    /// </summary>
+    private const int DolphinStateSize = 256 * 1024 * 1024;
+    private bool IsDolphin => Path.GetFileName(_corePath).StartsWith("dolphin", StringComparison.Ordinal);
+
     public byte[]? SaveState()
     {
-        var size = (int)_serializeSize();
-        if (size <= 0) return null;
-        var buffer = new byte[size];
-        fixed (byte* p = buffer)
-            return _serialize((IntPtr)p, (nuint)size) ? buffer : null;
+        byte[] buffer = [];
+        int size = SaveStateInto(ref buffer);
+        return size == 0 ? null : buffer.AsSpan(0, UsedLength(buffer.AsSpan(0, size))).ToArray();
     }
+
+    /// <summary>
+    /// Wie SaveState, aber in einen wiederverwendeten Puffer – ohne neuen Speicher, damit es beim Spielen nicht ruckelt.
+    /// </summary>
+    /// <returns>Größe des Zustands, 0 = nicht möglich.</returns>
+    public int SaveStateInto(ref byte[] buffer)
+    {
+        int size = IsDolphin ? DolphinStateSize : (int)_serializeSize();
+        if (size <= 0) return 0;
+        if (buffer.Length < size) buffer = GC.AllocateArray<byte>(size + (IsDolphin ? 0 : size / 8), pinned: true);
+        fixed (byte* p = buffer)
+            return _serialize((IntPtr)p, (nuint)size) ? size : 0;
+    }
+
+    /// <summary>Dolphin füllt den angebotenen Platz nicht aus: die Nullen am Ende weglassen. LoadState ergänzt sie wieder.</summary>
+    public int UsedLength(ReadOnlySpan<byte> state) =>
+        IsDolphin ? state.LastIndexOfAnyExcept((byte)0) + 1 : state.Length;
 
     public bool LoadState(byte[] state)
     {
+        if (IsDolphin && state.Length < DolphinStateSize) Array.Resize(ref state, DolphinStateSize);
         fixed (byte* p = state)
             return _unserialize((IntPtr)p, (nuint)state.Length);
     }
@@ -306,14 +338,45 @@ public sealed unsafe class LibretroCore : IDisposable
         if (data == HwFrameBufferValid)
         {
             if (_hwFramebuffer is null || width == 0 || height == 0) return;
-            var pixels = _hwFramebuffer.Read((int)width, (int)height, _hwCallback.BottomLeftOrigin);
-            int w = Math.Min((int)width, _hwFramebuffer.Width), h = Math.Min((int)height, _hwFramebuffer.Height);
-            _host.OnVideoFrame(pixels, w, h, w * 4, RetroPixelFormat.XRGB8888);
+            _pictureReader ??= (pixels, w, h, rowBytes) => _host.OnVideoFrame(pixels, w, h, rowBytes, RetroPixelFormat.XRGB8888);
+            if (_hwFramebuffer.Pending) { LatePictures++; CollectPicture(); } // voriges Bild wurde nicht rechtzeitig fertig
+
+            long start = Stopwatch.GetTimestamp();
+            _hwFramebuffer.Request((int)width, (int)height, _hwCallback.BottomLeftOrigin, _pictureReader);
+            PictureTicks += Stopwatch.GetTimestamp() - start;
+            if (ReadDirectly) CollectPicture();
             return;
         }
         // data == 0 heißt: Bild ist unverändert ("dupe")
         if (data != IntPtr.Zero)
             _host.OnVideoFrame(data, (int)width, (int)height, (int)pitch, PixelFormat);
+    }
+
+    /// <summary>DEXHUB_SYNC_READ=1: Bild wie früher sofort abholen und dabei auf die Grafikkarte warten (zum Vergleichen).</summary>
+    private static readonly bool ReadDirectly = Environment.GetEnvironmentVariable("DEXHUB_SYNC_READ") == "1";
+    private HwFramebuffer.PictureReader? _pictureReader;
+
+    /// <summary>Rechenzeit für das Zurückholen der 3D-Bilder, fortlaufend (Stopwatch-Ticks). Warten in FinishPicture zählt nicht.</summary>
+    public long PictureTicks { get; private set; }
+
+    /// <summary>Wie viele 3D-Bilder erst beim nächsten Bild fertig waren, fortlaufend.</summary>
+    public int LatePictures { get; private set; }
+
+    /// <summary>
+    /// Holt das zuletzt gezeichnete 3D-Bild ab. In der freien Zeit bis zum nächsten Bild aufrufen: So wartet niemand
+    /// auf die Grafikkarte, und das Bild erscheint trotzdem, sobald sie fertig ist.
+    /// </summary>
+    /// <param name="limit">So lange höchstens warten. Ist es dann nicht fertig, kommt es beim nächsten Bild mit.</param>
+    public void FinishPicture(TimeSpan limit)
+    {
+        if (_hwFramebuffer is { Pending: true } && _hwFramebuffer.WaitReady(limit)) CollectPicture();
+    }
+
+    private void CollectPicture()
+    {
+        long start = Stopwatch.GetTimestamp();
+        _hwFramebuffer!.Collect(_hwCallback.BottomLeftOrigin, _pictureReader!);
+        PictureTicks += Stopwatch.GetTimestamp() - start;
     }
 
     // =====================================================================
@@ -415,7 +478,7 @@ public sealed unsafe class LibretroCore : IDisposable
     /// Rückgabe false = "kenne ich nicht / kann ich nicht". Das ist für unbekannte Befehle in Ordnung.
     /// </summary>
     /// <summary>Ausführliches Protokoll aller Aufrufe (zur Fehlersuche, z. B. im automatischen Android-Test).</summary>
-    public static bool Trace { get; set; }
+    public static bool Trace { get; set; } = Environment.GetEnvironmentVariable("DEXHUB_TRACE") == "1";
 
     private bool OnEnvironment(uint cmd, IntPtr data)
     {
@@ -521,6 +584,10 @@ public sealed unsafe class LibretroCore : IDisposable
                     if (Marshal.PtrToStringUTF8(*(IntPtr*)data) is { } msg) _host.OnCoreMessage(msg);
                     return true;
 
+                case Retro.EnvGetLogInterface:
+                    *(IntPtr*)data = CoreLog.Callback;
+                    return true;
+
                 case Retro.EnvGetGameInfoExt:
                     if (_gameInfoExt == IntPtr.Zero) return false;
                     *(IntPtr*)data = _gameInfoExt;
@@ -579,12 +646,27 @@ public sealed unsafe class LibretroCore : IDisposable
             var options = semicolon >= 0 ? desc[(semicolon + 1)..] : desc;
             var values = options.Split('|').Select(o => o.Trim()).Where(o => o.Length > 0).ToArray();
             var defaultValue = values.Length > 0 ? values[0] : "";
-            _variables[key] = OptionOverrides.GetValueOrDefault(key, defaultValue);
+            _variables[key] = OptionOverrides.GetValueOrDefault(key, InternalResolution.Choose(key, values, _internalScale) ?? defaultValue);
+            if (key == InternalResolution.DsRenderer && _variables[key] == InternalResolution.DsCompute && !SupportsOpenGl(4, 3))
+            {
+                // Sonst bräche der Core den Spielstart ab
+                Console.WriteLine("[DexHub] Diese Grafikkarte kann kein OpenGL 4.3, DS zeichnet mit „opengl“ statt „compute“");
+                _variables[key] = InternalResolution.DsOpenGl;
+                OptionOverrides.Remove(key);
+            }
 
             var description = semicolon >= 0 ? desc[..semicolon].Trim() : key;
             _optionDefinitions.RemoveAll(d => d.Key == key);
             _optionDefinitions.Add(new CoreOptionDefinition(key, description, values));
         }
+    }
+
+    /// <summary>Probiert es mit einem kurz angelegten Kontext aus, denn vor dem Laden des Spiels gibt es noch keinen.</summary>
+    private static bool SupportsOpenGl(int major, int minor)
+    {
+        if (GlContextFactory.Create is null) return false;
+        using var probe = GlContextFactory.Create();
+        return probe.Create(major, minor, coreProfile: true, debug: false);
     }
 
     private bool GetVariable(RetroVariable* v)

@@ -15,7 +15,7 @@ public partial class MainView
     private readonly SemaphoreSlim _dialogGate = new(1, 1);
 
     private async Task<T> ShowDialogAsync<T>(string title, Control? body, (string Label, T Value, bool Primary)[] buttons, T cancelValue,
-        Control? focus = null, Func<T>? onEnter = null)
+        Control? focus = null, Func<T>? onEnter = null, Task<T>? closeWith = null)
     {
         await _dialogGate.WaitAsync();
         try
@@ -45,7 +45,7 @@ public partial class MainView
             DialogLayer.IsVisible = true;
             (focus ?? row.Children.OfType<Button>().LastOrDefault())?.Focus();
 
-            var result = await tcs.Task;
+            var result = await (closeWith is null ? tcs.Task : await Task.WhenAny(tcs.Task, closeWith));
             DialogLayer.KeyDown -= OnKey;
             DialogLayer.IsVisible = false;
             DialogCard.Child = null;
