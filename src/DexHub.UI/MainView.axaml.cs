@@ -1659,7 +1659,7 @@ public partial class MainView : UserControl
         VideoPanel.Children.Clear();
         VideoPanel.Children.Add(new TextBlock
         {
-            Text = "Einstellungen pro Konsole. Änderungen wirken sofort, auch im laufenden Spiel. " +
+            Text = "Einstellungen pro Konsole. Änderungen wirken sofort, auch im laufenden Spiel (innere Auflösung: ab dem nächsten Start). " +
                    "Im Spiel: F4 = Bildeffekt wechseln, F2 = DS-Anordnung, F3 = DS-Bildschirme tauschen " +
                    "(änderbar im Tab Steuerung).",
             TextWrapping = TextWrapping.Wrap,
@@ -1689,9 +1689,17 @@ public partial class MainView : UserControl
                             // Sonst ginge ein früher von Hand gesetzter Wert vor
                             if (_settings.CoreOptions.TryGetValue(CoreCatalog.Cores[platform], out var own))
                                 foreach (var key in InternalResolution.Keys) own.Remove(key);
+                            Avalonia.Threading.Dispatcher.UIThread.Post(BuildVideoPanel); // die Emulator-Optionen darunter zeigen sonst noch den alten Wert
                         })));
             }
 
+            if (!Host.IsMobile && platform == GamePlatform.NintendoDS)
+                content.Children.Add(new TextBlock
+                {
+                    Text = "Kanten glätten wirkt am stärksten bei 1x. Ab 2x sind 3D-Kanten schon feiner, dort ändert der Filter nur noch wenig.",
+                    TextWrapping = TextWrapping.Wrap,
+                    Opacity = 0.6,
+                });
             content.Children.Add(LabeledRow("Skalierung",
                 Choice(VideoSettings.ScalingLabels, (int)video.Scaling, i => video.Scaling = (ScalingMode)i)));
             content.Children.Add(LabeledRow("Bildeffekt",

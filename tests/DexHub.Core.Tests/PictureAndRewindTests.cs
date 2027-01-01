@@ -138,6 +138,15 @@ public sealed class PictureAndRewindTests
                 Assert.Equal(source[(height - 1 - y) * width + x] | 0xFF000000, result[y * width + x]);
     }
 
+    [Theory]
+    [InlineData(256, 1000, DexHub.Core.Settings.PixelFilter.Xbr, DexHub.Core.Settings.PixelFilter.Xbr)]
+    [InlineData(512, 1000, DexHub.Core.Settings.PixelFilter.Xbr, DexHub.Core.Settings.PixelFilter.Xbr)]       // DS in 2x: Wahl gilt auch hier
+    [InlineData(1024, 1000, DexHub.Core.Settings.PixelFilter.Xbr, DexHub.Core.Settings.PixelFilter.Smooth)]   // wird verkleinert
+    [InlineData(512, 1000, null, DexHub.Core.Settings.PixelFilter.Smooth)]
+    [InlineData(256, 1000, null, DexHub.Core.Settings.PixelFilter.Sharp)]
+    public void Filter_gilt_auch_bei_hoeherer_Aufloesung(int width, double shown, DexHub.Core.Settings.PixelFilter? chosen, DexHub.Core.Settings.PixelFilter expected) =>
+        Assert.Equal(expected, new DexHub.Core.Settings.VideoSettings { Filter = chosen }.FilterFor(width, shown));
+
     [Fact]
     public void DS_bietet_opengl_nur_ohne_compute_an()
     {

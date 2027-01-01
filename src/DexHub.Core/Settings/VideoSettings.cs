@@ -65,6 +65,16 @@ public sealed class VideoSettings
         set { Filter = value; Smooth = value == PixelFilter.Smooth; }
     }
 
+    /// <summary>Welcher Filter für ein Bild dieser Breite gilt.</summary>
+    /// <param name="width">Breite des Spielbilds in Pixeln.</param>
+    /// <param name="shownWidth">Breite auf dem Bildschirm in echten Pixeln.</param>
+    public PixelFilter FilterFor(int width, double shownWidth)
+    {
+        if (width <= 400) return ActiveFilter;
+        // Hoch aufgelöst (3D-Konsolen, DS ab 2x): ohne eigene Wahl weich, und beim Verkleinern immer
+        return Filter is null || shownWidth <= width ? PixelFilter.Smooth : ActiveFilter;
+    }
+
     /// <summary>Innere Auflösung (3D-Konsolen, DS) als Vielfaches des Originals, 0 = Standard des Emulators.</summary>
     public int InternalScale { get; set; }
 
