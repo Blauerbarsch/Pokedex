@@ -96,10 +96,17 @@ foreach (var g in n64.GroupBy(x => x.Id))
 ];
 foreach (var (id, title) in ctr) Add("3ds", id, "*", "Sharkive: " + title, ReadGateway(Path.Combine(args[0], "Sharkive", "3ds", id + ".txt")));
 
-// ---------- Dolphin (GameCube/Wii) ----------
-if (args.Length > 1)
-    foreach (var id in new[] { "GC6E01", "GC6P01", "GC6J01", "GXXE01", "GXXP01", "GXXJ01" })
-        Add("gcn", id, "*", "Dolphin: " + id, ReadDolphin(Path.Combine(args[1], id + ".ini")));
+// ---------- GameCube: europäische Codes, dazu 60 Bilder/s und Breitbild aus Dolphin ----------
+foreach (var id in new[] { "GC6E01", "GC6P01", "GC6J01", "GXXE01", "GXXP01", "GXXJ01" })
+{
+    var dolphin = args.Length > 1 ? ReadDolphin(Path.Combine(args[1], id + ".ini")) : [];
+    Add("gcn", id, "*", "GameCube: " + id, dolphin);
+    var own = Tables.GameCube.Where(c => c.Id == id).Select(c => new Cheat(c.Name, c.Code, c.Keys, "s")).ToList();
+    if (own.Count == 0) continue;
+    var key = $"gcn/{id}.txt";
+    if (files.TryGetValue(key, out var file)) file.Groups[0].Cheats.InsertRange(0, own);
+    else files[key] = ("gcn", id, "*", "GameCube: " + id, [new("Bekannte Cheats", false, own)]);
+}
 
 // ---------- Namen und Speicheradressen für die Cheats, die DexHub selbst baut (Game Boy bis Game Boy Advance) ----------
 var extra = new SortedDictionary<string, string>(StringComparer.Ordinal);
@@ -508,6 +515,26 @@ static class Tables
         (@"/(60 FPS)$", "60 Bilder pro Sekunde"),
         (@"/(16:9 Widescreen|Widescreen \(16:9\))$", "Breitbild (16:9)"),
     ], x => (new Regex(x.Item1, RegexOptions.IgnoreCase | RegexOptions.Compiled), x.Item2));
+
+    /// <summary>
+    /// Action-Replay-Codes für die europäischen Versionen von Colosseum und XD, entschlüsselt (Prüfsummen stimmen).
+    /// Quelle: almarsguides.com. Die Master-Codes braucht Dolphin nicht.
+    /// </summary>
+    public static readonly (string Id, string Name, string Keys, string Code)[] GameCube =
+    [
+        ("GC6P01", "Unendlich Geld", "", "424C8268+057A05F5+424C8268+057BE0FF"),
+        ("GC6P01", "Unendlich Poké-Coupons", "", "424C8268+057C05F5+424C8268+057DE0FF"),
+        ("GC6P01", "Unendlich KP", "", "024BBE32+000003E7+024BBF86+000003E7"),
+        ("GC6P01", "Gegner sofort besiegt", "", "324C107A+00000001+024C107A+00000001+324C11CC+00000001+024C11CC+00000001"),
+        ("GC6P01", "Gegner haben nur 1 KP", "", "144C1078+00000000+044C1078+00000001+144C11CC+00000000+044C11CC+00000001"),
+        ("GC6P01", "Jedes gegnerische Pokémon lässt sich krallen", "", "024C10C8+00000007+044C10CC+00000BB8+024C121C+00000007+044C121C+00000BB8"),
+        ("GC6P01", "Jede Attacke gewinnt sofort", "", "00000000+824C107A+00000000+000600AA"),
+        ("GC6P01", "Ein Schritt zählt als 256", "", "041F1CC4+28000001"),
+        ("GC6P01", "Item im Beutel ändern", "L oder R, Menge: Z+L oder Z+R", "04018CD8+4BFE9F28+04146DB8+38000001+04002C00+7C16B800+04002C04+40820060+04002C08+3D008000+04002C0C+61082CF0+04002C10+82C80000+04002C14+2C030000+04002C18+41820020+04002C1C+8ADEFFD4+04002C20+56C30FBE+04002C24+8ADEFFDA+04002C28+72D60006+04002C2C+41820038+04002C30+3AD6FFFD+04002C34+92C80000+04002C38+7CB81A2E+04002C3C+7CA5B214+04002C40+28050223+04002C44+40810008+04002C48+38A00001+04002C4C+2C050001+04002C50+40800008+04002C54+38A00223+04002C58+7CB81B2E+04002C5C+60630002+04002C60+7CB81B2E+04002C64+38600000+04002C68+48016074"),
+        ("GXXP01", "Höchstes Geld", "L", "7A47F10C+00000040+4247F338+047205F5+4247F33C+0473E0FF"),
+        ("GXXP01", "Höchste Poké-Coupons", "L", "7A47F10C+00000040+4247F338+047405F5+4247F338+0475E0FF"),
+        ("GXXP01", "Viel mehr Erfahrung", "R", "3A47F10C+00000020+4247F0C8+0025270F"),
+    ];
 
     public const string ExclusiveGroups = @"Modifier|Multiplier|Nature Codes|Text Speed|Weather Codes|Encounter Rate|Game Time|Chances|Play As|Music Mod|Season|Movement Codes$";
 

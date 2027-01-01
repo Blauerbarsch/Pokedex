@@ -37,6 +37,6 @@ Die eingebaute Cheat-Sammlung (`src/DexHub.Core/Cheats/cheats.zip`) ist aus dies
 
 - Game Boy, Game Boy Advance, Nintendo 64 und Nintendo DS: [libretro-database](https://github.com/libretro/libretro-database), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - Nintendo 3DS: [Sharkive](https://github.com/FlagBrew/Sharkive) von FlagBrew, [GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.html)
-- GameCube: Spieldateien von [Dolphin](https://github.com/dolphin-emu/dolphin), [GPL-2.0 oder neuer](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html)
+- GameCube: europäische Action-Replay-Codes, gesammelt auf [Almar’s Guides](https://almarsguides.com), dazu Spieldateien von [Dolphin](https://github.com/dolphin-emu/dolphin), [GPL-2.0 oder neuer](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html)
 - Deutsche Namen und Nummern von Pokémon, Items und Attacken: [PokeAPI](https://github.com/PokeAPI/pokeapi)
 - Speicheradressen von Gen 1 bis 3: Dokumentation der [pret-Projekte](https://github.com/pret) (nur Adressen, kein Code)
