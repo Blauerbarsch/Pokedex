@@ -17,6 +17,13 @@ public static partial class InternalResolution
         coreName.StartsWith("mupen64plus", StringComparison.Ordinal) || coreName.StartsWith("dolphin", StringComparison.Ordinal)
         || coreName.StartsWith("citra", StringComparison.Ordinal) || coreName.StartsWith("melondsds", StringComparison.Ordinal);
 
+    /// <summary>
+    /// Werte, die in den Einstellungen zur Wahl stehen. „opengl“ fehlt beim DS: Es hat gegenüber „compute“ nur den
+    /// Nachteil der schwarzen Punkte und wird von selbst benutzt, wenn die Grafikkarte „compute“ nicht kann.
+    /// </summary>
+    public static string[] Offered(string key, string[] values) =>
+        key == DsRenderer && values.Contains(DsCompute) ? values.Where(v => v != DsOpenGl).ToArray() : values;
+
     /// <summary>null = diese Option hat nichts mit der Auflösung zu tun oder soll beim Standard bleiben.</summary>
     public static string? Choose(string key, IReadOnlyList<string> values, int scale)
     {

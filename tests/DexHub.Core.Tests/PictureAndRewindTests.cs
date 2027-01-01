@@ -139,6 +139,23 @@ public sealed class PictureAndRewindTests
     }
 
     [Theory]
+    [InlineData(256, 1000, DexHub.Core.Settings.PixelFilter.Xbr, DexHub.Core.Settings.PixelFilter.Xbr)]
+    [InlineData(512, 1000, DexHub.Core.Settings.PixelFilter.Xbr, DexHub.Core.Settings.PixelFilter.Xbr)]       // DS in 2x: Wahl gilt auch hier
+    [InlineData(1024, 1000, DexHub.Core.Settings.PixelFilter.Xbr, DexHub.Core.Settings.PixelFilter.Smooth)]   // wird verkleinert
+    [InlineData(512, 1000, null, DexHub.Core.Settings.PixelFilter.Smooth)]
+    [InlineData(256, 1000, null, DexHub.Core.Settings.PixelFilter.Sharp)]
+    public void Filter_gilt_auch_bei_hoeherer_Aufloesung(int width, double shown, DexHub.Core.Settings.PixelFilter? chosen, DexHub.Core.Settings.PixelFilter expected) =>
+        Assert.Equal(expected, new DexHub.Core.Settings.VideoSettings { Filter = chosen }.FilterFor(width, shown));
+
+    [Fact]
+    public void DS_bietet_opengl_nur_ohne_compute_an()
+    {
+        Assert.Equal(["software", "compute"], InternalResolution.Offered("melonds_render_mode", ["software", "opengl", "compute"]));
+        Assert.Equal(["software", "opengl"], InternalResolution.Offered("melonds_render_mode", ["software", "opengl"]));
+        Assert.Equal(["a", "opengl", "compute"], InternalResolution.Offered("andere", ["a", "opengl", "compute"]));
+    }
+
+    [Theory]
     [InlineData("opengl", null, null)]      // schwarze Punkte: zurück zum Standard
     [InlineData("opengl", "1", null)]
     [InlineData("opengl", "4", "compute")]  // von Hand höher aufgelöst: Auflösung behalten

@@ -157,9 +157,12 @@ public partial class MainView
                     // Sonst ginge ein früher von Hand gesetzter Wert vor
                     if (_settings.CoreOptions.TryGetValue(core, out var own))
                         foreach (var key in InternalResolution.Keys) own.Remove(key);
+                    Avalonia.Threading.Dispatcher.UIThread.Post(BuildVideoPanel); // die Emulator-Optionen darunter zeigen sonst noch den alten Wert
                 })));
             rows.Add(Text("Die innere Auflösung gilt ab dem nächsten Spielstart. Höher ist schärfer, braucht aber mehr Leistung der Grafikkarte. " +
-                "Kanten glätten (xBR) ist für 2D-Spiele gedacht.", 12, opacity: 0.6));
+                (platform == GamePlatform.NintendoDS
+                    ? "Kanten glätten wirkt am stärksten bei 1x, ab 2x ändert es nur noch wenig."
+                    : "Kanten glätten (xBR) ist für 2D-Spiele gedacht."), 12, opacity: 0.6));
         }
         if (HotkeyHint((HotkeyAction.NextEffect, "Bildeffekt wechseln")) is { } effectHint) rows.Add(effectHint);
 
@@ -213,8 +216,10 @@ public partial class MainView
             var current = _settings.CoreOptions.GetValueOrDefault(coreName) ?? [];
             foreach (var def in definitions.Where(d => d.Values.Length >= 2))
             {
-                var values = def.Values;
-                int index = Math.Max(0, Array.IndexOf(values, current.GetValueOrDefault(def.Key, values[0])));
+                var values = InternalResolution.Offered(def.Key, def.Values);
+                var chosen = current.GetValueOrDefault(def.Key, values[0]);
+                if (!values.Contains(chosen) && def.Values.Contains(chosen)) chosen = InternalResolution.DsCompute;
+                int index = Math.Max(0, Array.IndexOf(values, chosen));
                 var box = new ComboBox { ItemsSource = values, SelectedIndex = index, Width = 260 };
                 box.SelectionChanged += (_, _) =>
                 {
