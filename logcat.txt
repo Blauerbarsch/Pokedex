@@ -1,0 +1,600 @@
+01-01 15:02:42.854 W/PeoplePU( 6332): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+01-01 15:02:42.854 W/PeoplePU( 6332): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+01-01 15:02:42.854 W/PeoplePU( 6332): 	at android.os.Parcel.createException(Parcel.java:2995)
+01-01 15:02:42.854 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2978)
+01-01 15:02:42.854 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2920)
+01-01 15:02:42.854 W/PeoplePU( 6332): Caused by: android.os.RemoteException: Remote stack trace:
+01-01 15:02:42.872 W/PeoplePU( 6332): android.content.pm.PackageManager$NameNotFoundException: ComponentInfo{com.google.android.gms/com.google.android.gms.people.sync.focus.ContactsSyncAdapterService}
+01-01 15:02:43.379 I/SemanticLocation( 6284): java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+01-01 15:02:43.379 I/SemanticLocation( 6284): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+01-01 15:02:43.382 I/SemanticLocation( 6284): java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+01-01 15:02:43.382 I/SemanticLocation( 6284): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+01-01 15:02:43.411 E/AssistantConnector( 6135): java.lang.IllegalStateException: Failed to query AGSA value. This is most likely caused by a Google signature check failure. Please make sure both of the AGSA app and the client app are either release or dev builds.
+01-01 15:02:43.654 W/Conscrypt( 6332): Could not set socket write timeout: java.net.SocketException: Socket closed
+01-01 15:02:43.868 W/Conscrypt( 6332): Could not set socket write timeout: java.net.SocketException: Socket closed
+01-01 15:02:44.003 E/PhenotypeFlagCommitter( 6332): java.util.concurrent.TimeoutException: Timed out waiting for Task
+01-01 15:02:44.788 W/Conscrypt( 6332): Could not set socket write timeout: java.net.SocketException: Socket closed
+01-01 15:02:44.908 I/DOTNET  ( 5893): [DexHub] Anzeige: Bild 160x144, Fläche 320, 404, Nr. 1232, Bildquelle True, Größe 320, 288
+01-01 15:02:44.908 I/DOTNET  ( 5893): [DexHub] Pixel: Mitte 0xFFF7F3F7, Summe 3656215575, Format Rgba8888, Zeile 640
+01-01 15:02:44.930 W/Conscrypt( 6332): Could not set socket write timeout: java.net.SocketException: Socket closed
+01-01 15:02:45.014 D/SettingsSliceProvider( 1100): java.lang.IllegalStateException: Invalid Slices key from path: wifi_calling
+01-01 15:02:46.941 I/DOTNET  ( 5893): [DexHub] Anzeige: Bild 160x144, Fläche 320, 404, Nr. 1355, Bildquelle True, Größe 320, 288
+01-01 15:02:48.926 I/DOTNET  ( 5893): [DexHub] Anzeige: Bild 160x144, Fläche 320, 404, Nr. 1473, Bildquelle True, Größe 320, 288
+01-01 15:02:48.926 I/DOTNET  ( 5893): [DexHub] Pixel: Mitte 0xFFF7F3F7, Summe 3656215575, Format Rgba8888, Zeile 640
+01-01 15:02:49.149 W/AsyncOperation( 6284): OperationException[Status{statusCode=Stale snapshot for com.google.android.gms.magictether(change count changed - expected 1  but was 0), resolution=null}]
+01-01 15:02:49.153 W/AsyncOperation( 6284): OperationException[Status{statusCode=Stale snapshot for com.google.android.libraries.consentverifier#com.google.android.gms(change count changed - expected 4  but was 0), resolution=null}]
+01-01 15:02:50.376 I/erbarsch.dexhub( 5893): Explicit concurrent copying GC freed 40599(2335KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2713KB/5426KB, paused 12us,6us total 5.855ms
+01-01 15:02:50.670 E/PermissionControllerManager(  485): java.util.concurrent.TimeoutException
+01-01 15:02:50.893 I/DOTNET  ( 5893): [DexHub] Anzeige: Bild 160x144, Fläche 320, 404, Nr. 1591, Bildquelle True, Größe 320, 288
+01-01 15:02:52.048 I/erbarsch.dexhub( 5893): Explicit concurrent copying GC freed 6094(383KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2713KB/5426KB, paused 50us,3us total 3.969ms
+01-01 15:02:52.282 W/AsyncOperation( 6284): OperationException[Status{statusCode=Stale snapshot for com.google.android.gms.magictether(change count changed - expected 1  but was 0), resolution=null}]
+01-01 15:02:52.285 W/AsyncOperation( 6284): OperationException[Status{statusCode=Stale snapshot for com.google.android.gms.dtdi#com.google.android.gms(change count changed - expected 3  but was 1), resolution=null}]
+01-01 15:02:52.287 W/AsyncOperation( 6284): OperationException[Status{statusCode=Stale snapshot for com.google.android.gms.maps#com.google.android.gms(change count changed - expected 5  but was 3), resolution=null}]
+01-01 15:02:52.312 W/AsyncOperation( 6284): OperationException[Status{statusCode=Stale snapshot for com.google.android.gms.personalsafety(change count changed - expected 1  but was 0), resolution=null}]
+01-01 15:02:52.313 W/AsyncOperation( 6284): OperationException[Status{statusCode=Stale snapshot for com.google.android.gms.phonesky_recovery(change count changed - expected 1  but was 0), resolution=null}]
+01-01 15:02:52.315 W/AsyncOperation( 6284): OperationException[Status{statusCode=Stale snapshot for com.google.android.gms.vision(change count changed - expected 1  but was 0), resolution=null}]
+01-01 15:02:52.328 W/AsyncOperation( 6284): OperationException[Status{statusCode=Stale snapshot for com.google.android.gms.trustagent.activeunlock.primary#com.google.android.gms(change count changed - expected 3  but was 1), resolution=null}]
+01-01 15:02:52.528 W/PeoplePU( 6332): android.content.pm.PackageManager$NameNotFoundException: ComponentInfo{com.google.android.gms/com.google.android.gms.people.sync.focus.ContactsSyncAdapterService}
+01-01 15:02:52.529 W/PeoplePU( 6332): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+01-01 15:02:52.529 W/PeoplePU( 6332): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+01-01 15:02:52.529 W/PeoplePU( 6332): 	at android.os.Parcel.createException(Parcel.java:2995)
+01-01 15:02:52.529 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2978)
+01-01 15:02:52.529 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2920)
+01-01 15:02:52.529 W/PeoplePU( 6332): Caused by: android.os.RemoteException: Remote stack trace:
+01-01 15:02:52.532 W/PeoplePU( 6332): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+01-01 15:02:52.532 W/PeoplePU( 6332): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+01-01 15:02:52.532 W/PeoplePU( 6332): 	at android.os.Parcel.createException(Parcel.java:2995)
+01-01 15:02:52.532 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2978)
+01-01 15:02:52.532 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2920)
+01-01 15:02:52.537 W/PeoplePU( 6332): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+01-01 15:02:52.537 W/PeoplePU( 6332): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+01-01 15:02:52.537 W/PeoplePU( 6332): 	at android.os.Parcel.createException(Parcel.java:2995)
+01-01 15:02:52.537 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2978)
+01-01 15:02:52.537 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2920)
+01-01 15:02:52.891 I/DOTNET  ( 5893): [DexHub] Anzeige: Bild 160x144, Fläche 320, 404, Nr. 1710, Bildquelle True, Größe 320, 288
+01-01 15:02:52.892 I/DOTNET  ( 5893): [DexHub] Pixel: Mitte 0xFFF7F3F7, Summe 3656215575, Format Rgba8888, Zeile 640
+01-01 15:02:54.339 E/d       ( 1663): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@b53a1eb} with executor MoreExecutors.directExecutor()
+01-01 15:02:54.339 E/d       ( 1663): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+01-01 15:02:54.362 E/d       ( 1663): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@375bd92} with executor MoreExecutors.directExecutor()
+01-01 15:02:54.362 E/d       ( 1663): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+01-01 15:02:54.365 E/d       ( 1663): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@1aa6cd5} with executor MoreExecutors.directExecutor()
+01-01 15:02:54.365 E/d       ( 1663): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+01-01 15:02:54.568 W/PhenotypeFlagCommitter( 6284): java.util.concurrent.TimeoutException: Timed out waiting for Task
+01-01 15:02:54.730 W/PhenotypeFlagCommitter( 6332): java.util.concurrent.TimeoutException: Timed out waiting for Task
+01-01 15:02:54.961 I/DOTNET  ( 5893): [DexHub] Anzeige: Bild 160x144, Fläche 320, 404, Nr. 1833, Bildquelle True, Größe 320, 288
+01-01 15:02:54.961 I/DOTNET  ( 5893): [DexHub] Pixel: Mitte 0xFFF7F3F7, Summe 3623715881, Format Rgba8888, Zeile 640
+01-01 15:02:55.970 W/InputDispatcher(  485): Not sending touch gesture to 29d75bd ActivityRecordInputSink de.blauerbarsch.dexhub/.MainActivity because it is not responsive
+01-01 15:02:56.570 E/PhenotypeFlagCommitter( 6284): java.util.concurrent.TimeoutException: Timed out waiting for Task
+01-01 15:02:56.731 E/PhenotypeFlagCommitter( 6332): java.util.concurrent.TimeoutException: Timed out waiting for Task
+01-01 15:02:57.565 I/erbarsch.dexhub( 5893): Explicit concurrent copying GC freed 16770(975KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2729KB/5458KB, paused 11us,8us total 19.097ms
+01-01 15:02:57.745 I/DOTNET  ( 5893): [DexHub] Anzeige: Bild 160x144, Fläche 320, 404, Nr. 2000, Bildquelle True, Größe 320, 288
+01-01 15:02:57.746 I/DOTNET  ( 5893): [DexHub] Pixel: Mitte 0xFFF7F3F7, Summe 3623715881, Format Rgba8888, Zeile 640
+01-01 15:02:58.833 I/erbarsch.dexhub( 5893): Explicit concurrent copying GC freed 3911(272KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2713KB/5426KB, paused 21us,4us total 5.492ms
+01-01 15:03:00.023 E/bwel    ( 6284): java.util.concurrent.TimeoutException: Timed out waiting for Task
+01-01 15:03:00.125 I/DOTNET  ( 5893): [DexHub] Anzeige: Bild 160x144, Fläche 320, 404, Nr. 2142, Bildquelle True, Größe 320, 288
+01-01 15:03:00.125 I/DOTNET  ( 5893): [DexHub] Pixel: Mitte 0xFFF7F3F7, Summe 3623715881, Format Rgba8888, Zeile 640
+01-01 15:03:00.847 I/erbarsch.dexhub( 5893): Explicit concurrent copying GC freed 5005(347KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2718KB/5436KB, paused 58us,7us total 10.031ms
+01-01 15:03:00.869 E/SystemServiceRegistry(  914): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+01-01 15:03:00.930 I/AVALONIA( 5893): Surface Changed
+01-01 15:03:00.964 I/GoogleInputMethodService( 1447): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=de.blauerbarsch.dexhub fieldId=-1 fieldName=null extras=null}, true)
+01-01 15:03:01.168 I/WindowManager(  485): finishDrawing of orientation change: Window{b45b200 u0 de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity} 381ms
+01-01 15:03:01.193 I/WindowManager(  485): Screen frozen for +716ms due to Window{b45b200 u0 de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity}
+01-01 15:03:01.243 I/erbarsch.dexhub( 5893): Explicit concurrent copying GC freed 457(112KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2717KB/5434KB, paused 26us,8us total 41.016ms
+01-01 15:03:02.531 I/erbarsch.dexhub( 5893): Explicit concurrent copying GC freed 2053(160KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2716KB/5433KB, paused 11us,4us total 4.446ms
+01-01 15:03:03.760 I/DOTNET  ( 5893): [DexHub] Anzeige: Bild 160x144, Fläche 640, 282, Nr. 2359, Bildquelle True, Größe 314, 282
+01-01 15:03:03.760 I/DOTNET  ( 5893): [DexHub] Pixel: Mitte 0xFFF7F3F7, Summe 3623715881, Format Rgba8888, Zeile 640
+01-01 15:03:05.531 I/erbarsch.dexhub( 5893): Explicit concurrent copying GC freed 10019(624KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2716KB/5433KB, paused 12us,4us total 3.878ms
+01-01 15:03:05.760 I/DOTNET  ( 5893): [DexHub] Anzeige: Bild 160x144, Fläche 640, 282, Nr. 2478, Bildquelle True, Größe 314, 282
+01-01 15:03:05.760 I/DOTNET  ( 5893): [DexHub] Pixel: Mitte 0xFFF7F3F7, Summe 3623715881, Format Rgba8888, Zeile 640
+01-01 15:03:05.770 I/erbarsch.dexhub( 5893): Explicit concurrent copying GC freed 833(112KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2716KB/5433KB, paused 10us,4us total 9.335ms
+01-01 15:03:06.762 E/SystemServiceRegistry(  914): android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+01-01 15:03:06.770 I/GoogleInputMethodService( 1447): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=de.blauerbarsch.dexhub fieldId=-1 fieldName=null extras=null}, true)
+01-01 15:03:06.773 I/AVALONIA( 5893): Surface Changed
+01-01 15:03:06.813 I/WindowManager(  485): finishDrawing of orientation change: Window{b45b200 u0 de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity} 85ms
+01-01 15:03:06.827 I/WindowManager(  485): Screen frozen for +139ms due to Window{b45b200 u0 de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity}
+01-01 15:03:06.836 I/erbarsch.dexhub( 5893): Explicit concurrent copying GC freed 4292(336KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2716KB/5433KB, paused 12us,4us total 4.893ms
+01-01 15:03:06.880 I/KeyboardDefManager( 1447): java.util.concurrent.CancellationException: Task was cancelled.
+01-01 15:03:07.852 I/erbarsch.dexhub( 5893): Explicit concurrent copying GC freed 3350(241KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2715KB/5431KB, paused 11us,4us total 7.116ms
+01-01 15:03:07.943 I/DOTNET  ( 5893): [DexHub] Anzeige: Bild 160x144, Fläche 320, 404, Nr. 2609, Bildquelle True, Größe 320, 288
+01-01 15:03:07.944 I/DOTNET  ( 5893): [DexHub] Pixel: Mitte 0xFFF7F3F7, Summe 3623715881, Format Rgba8888, Zeile 640
+01-01 15:03:08.352 W/NetworkScheduler( 6284): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+01-01 15:03:08.511 W/TapAndPay( 6284): java.lang.NullPointerException: NfcAdapter is null
+01-01 15:03:09.015 I/erbarsch.dexhub( 5893): Explicit concurrent copying GC freed 4176(272KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2731KB/5463KB, paused 18us,6us total 7.047ms
+01-01 15:03:09.753 I/ActivityManager(  485): Force stopping de.blauerbarsch.dexhub appid=10174 user=0: from pid 6958
+01-01 15:03:09.771 I/ActivityManager(  485): Killing 5893:de.blauerbarsch.dexhub/u0a174 (adj 0): stop de.blauerbarsch.dexhub due to from pid 6958
+01-01 15:03:09.780 W/ActivityTaskManager(  485): Force removing ActivityRecord{8b0b0b9 u0 de.blauerbarsch.dexhub/.MainActivity} t10 f}}: app died, no saved state
+01-01 15:03:09.803 W/InputManager-JNI(  485): Input channel object 'b45b200 de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity (client)' was disposed without first being removed with the input manager!
+01-01 15:03:09.973 I/ActivityTaskManager(  485): START u0 {flg=0x10000000 cmp=de.blauerbarsch.dexhub/.MainActivity (has extras)} from uid 2000
+01-01 15:03:09.980 D/CarrierSvcBindHelper(  984): onHandleForceStop: [de.blauerbarsch.dexhub]
+01-01 15:03:10.000 I/AndroidRuntime( 6941): VM exiting with result code 0, cleanup skipped.
+01-01 15:03:10.000 W/A       ( 1663): DiscoverPrecheckException(precheckFailureReason=com.google.android.apps.search.googleapp.discover.w.a.c@42169bb)
+01-01 15:03:10.018 V/ActivityManager(  485): Got obituary of 5893:de.blauerbarsch.dexhub
+01-01 15:03:10.033 D/CoreBackPreview(  485): Window{13e0759 u0 Splash Screen de.blauerbarsch.dexhub}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f0aa3ff, mPriority=0}
+01-01 15:03:10.045 I/erbarsch.dexhub( 6973): Using CollectorTypeCC GC.
+01-01 15:03:10.046 W/erbarsch.dexhub( 6973): Unexpected CPU variant for x86: x86_64.
+01-01 15:03:10.046 W/erbarsch.dexhub( 6973): Known variants: atom, sandybridge, silvermont, kabylake, default
+01-01 15:03:10.052 I/ActivityManager(  485): Start proc 6973:de.blauerbarsch.dexhub/u0a174 for next-top-activity {de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity}
+01-01 15:03:10.135 W/A       ( 1663): com.google.android.apps.search.googleapp.discover.v.i: DiscoverPrecheckException(precheckFailureReason=com.google.android.apps.search.googleapp.discover.w.a.c@42169bb)
+01-01 15:03:10.135 W/A       ( 1663): Caused by: DiscoverPrecheckException(precheckFailureReason=com.google.android.apps.search.googleapp.discover.w.a.c@42169bb)
+01-01 15:03:10.155 D/nativeloader( 6973): Configuring classloader-namespace for other apk /data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/lib/x86_64:/data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/de.blauerbarsch.dexhub
+01-01 15:03:10.208 V/GraphicsEnvironment( 6973): ANGLE Developer option for 'de.blauerbarsch.dexhub' set to: 'default'
+01-01 15:03:10.211 V/GraphicsEnvironment( 6973): ANGLE GameManagerService for de.blauerbarsch.dexhub: false
+01-01 15:03:10.330 I/AndroidRuntime( 6986): VM exiting with result code 0, cleanup skipped.
+01-01 15:03:10.338 D/DOTNET  ( 6973): AndroidCryptoNative_InitLibraryOnLoad: jint AndroidCryptoNative_InitLibraryOnLoad(JavaVM *, void *) in /__w/1/s/src/runtime/src/native/libs/System.Security.Cryptography.Native.Android/pal_jni.c
+01-01 15:03:10.338 D/DOTNET  ( 6973): GetOptionalClassGRef: optional class com/android/org/conscrypt/OpenSSLEngineImpl was not found
+01-01 15:03:10.485 I/AndroidRuntime( 7020): VM exiting with result code 0, cleanup skipped.
+01-01 15:03:10.608 I/AndroidRuntime( 7039): VM exiting with result code 0, cleanup skipped.
+01-01 15:03:10.692 I/AndroidRuntime( 7059): VM exiting with result code 0, cleanup skipped.
+01-01 15:03:11.775 I/erbarsch.dexhub( 6973): Explicit concurrent copying GC freed 4815(467KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2031KB/4063KB, paused 47us,3us total 3.339ms
+01-01 15:03:12.874 I/erbarsch.dexhub( 6973): Explicit concurrent copying GC freed 336(49KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2066KB/4133KB, paused 23us,3us total 4.886ms
+01-01 15:03:13.530 D/CoreBackPreview(  485): Window{bc3a07a u0 de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6d64c88, mPriority=0}
+01-01 15:03:13.903 W/AsyncOperation( 6284): OperationException[Status{statusCode=Stale snapshot for com.google.android.libraries.consentverifier#com.google.android.projection.gearhead(change count changed - expected 5  but was 4), resolution=null}]
+01-01 15:03:13.954 I/erbarsch.dexhub( 6973): Explicit concurrent copying GC freed 1751(203KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2217KB/4434KB, paused 64us,3us total 3.594ms
+01-01 15:03:14.204 I/AVALONIA( 6973): Surface Created
+01-01 15:03:14.299 I/erbarsch.dexhub( 6973): Explicit concurrent copying GC freed 195(49KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2216KB/4432KB, paused 33us,3us total 2.826ms
+01-01 15:03:14.465 W/PeoplePU( 6332): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+01-01 15:03:14.465 W/PeoplePU( 6332): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+01-01 15:03:14.465 W/PeoplePU( 6332): 	at android.os.Parcel.createException(Parcel.java:2995)
+01-01 15:03:14.465 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2978)
+01-01 15:03:14.465 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2920)
+01-01 15:03:14.465 W/PeoplePU( 6332): Caused by: android.os.RemoteException: Remote stack trace:
+01-01 15:03:14.467 W/PeoplePU( 6332): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+01-01 15:03:14.467 W/PeoplePU( 6332): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+01-01 15:03:14.467 W/PeoplePU( 6332): 	at android.os.Parcel.createException(Parcel.java:2995)
+01-01 15:03:14.467 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2978)
+01-01 15:03:14.467 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2920)
+01-01 15:03:14.468 W/PeoplePU( 6332): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+01-01 15:03:14.468 W/PeoplePU( 6332): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+01-01 15:03:14.468 W/PeoplePU( 6332): 	at android.os.Parcel.createException(Parcel.java:2995)
+01-01 15:03:14.468 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2978)
+01-01 15:03:14.468 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2920)
+01-01 15:03:14.578 W/NetworkScheduler( 6284): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+01-01 15:03:14.707 I/AndroidRuntime( 7116): VM exiting with result code 0, cleanup skipped.
+01-01 15:03:14.801 I/AndroidRuntime( 7136): VM exiting with result code 0, cleanup skipped.
+01-01 15:03:14.884 I/AndroidRuntime( 7155): VM exiting with result code 0, cleanup skipped.
+01-01 15:03:14.960 I/AndroidRuntime( 7173): VM exiting with result code 0, cleanup skipped.
+01-01 15:03:15.032 I/AndroidRuntime( 7191): VM exiting with result code 0, cleanup skipped.
+01-01 15:03:15.120 I/AndroidRuntime( 7209): VM exiting with result code 0, cleanup skipped.
+01-01 15:03:15.659 W/AsyncOperation( 6284): OperationException[Status{statusCode=Configuration snapshot too large. See go/ph-configuration-snapshot-too-large. Config package: com.google.android.apps.messaging#com.google.android.apps.messaging, resolution=null}]
+01-01 15:03:16.255 W/PeoplePU( 6332): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+01-01 15:03:16.255 W/PeoplePU( 6332): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+01-01 15:03:16.255 W/PeoplePU( 6332): 	at android.os.Parcel.createException(Parcel.java:2995)
+01-01 15:03:16.255 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2978)
+01-01 15:03:16.255 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2920)
+01-01 15:03:16.255 W/PeoplePU( 6332): Caused by: android.os.RemoteException: Remote stack trace:
+01-01 15:03:16.256 W/PeoplePU( 6332): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+01-01 15:03:16.256 W/PeoplePU( 6332): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+01-01 15:03:16.256 W/PeoplePU( 6332): 	at android.os.Parcel.createException(Parcel.java:2995)
+01-01 15:03:16.256 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2978)
+01-01 15:03:16.256 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2920)
+01-01 15:03:16.256 W/PeoplePU( 6332): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+01-01 15:03:16.256 W/PeoplePU( 6332): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+01-01 15:03:16.256 W/PeoplePU( 6332): 	at android.os.Parcel.createException(Parcel.java:2995)
+01-01 15:03:16.256 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2978)
+01-01 15:03:16.256 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2920)
+01-01 15:03:17.216 W/GLSUser ( 6284): [AppCertManager] Exception while requesting key: 
+01-01 15:03:17.216 W/GLSUser ( 6284): java.util.concurrent.ExecutionException: avvw: Parse Proto Exception.
+01-01 15:03:17.216 W/GLSUser ( 6284): Caused by: avvw: Parse Proto Exception.
+01-01 15:03:17.464 W/monodroid-assembly( 6973): Timeout while waiting for shared library 'libandroid.so' to load.
+01-01 15:03:20.331 W/CorpusConfigHelper( 1663): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+01-01 15:03:20.470 W/monodroid-assembly( 6973): Timeout while waiting for shared library 'android' to load.
+01-01 15:03:20.470 W/monodroid-assembly( 6973): Shared library 'android' not loaded, p/invoke 'ANativeWindow_fromSurface' may fail
+01-01 15:03:20.588 I/erbarsch.dexhub( 6973): Explicit concurrent copying GC freed 107(64KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2216KB/4432KB, paused 33us,4us total 3.624ms
+01-01 15:03:20.683 I/AVALONIA( 6973): Surface Changed
+01-01 15:03:21.224 I/ActivityTaskManager(  485): Displayed de.blauerbarsch.dexhub/.MainActivity: +11s236ms
+01-01 15:03:21.233 D/CoreBackPreview(  485): Window{13e0759 u0 Splash Screen de.blauerbarsch.dexhub EXITING}: Setting back callback null
+01-01 15:03:21.236 W/InputManager-JNI(  485): Input channel object '13e0759 Splash Screen de.blauerbarsch.dexhub (client)' was disposed without first being removed with the input manager!
+01-01 15:03:21.274 I/GoogleInputMethodService( 1447): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=de.blauerbarsch.dexhub fieldId=-1 fieldName=null extras=null}, false)
+01-01 15:03:21.312 D/ProfileInstaller( 6973): Installing profile for de.blauerbarsch.dexhub
+01-01 15:03:21.483 I/erbarsch.dexhub( 6973): Explicit concurrent copying GC freed 2505(190KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2713KB/5427KB, paused 28us,4us total 7.906ms
+01-01 15:03:21.537 I/erbarsch.dexhub( 6973): Explicit concurrent copying GC freed 189(35KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2709KB/5419KB, paused 11us,4us total 3.812ms
+01-01 15:03:21.862 I/erbarsch.dexhub( 6973): Explicit concurrent copying GC freed 576(65KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2708KB/5416KB, paused 12us,3us total 3.759ms
+01-01 15:03:21.876 I/erbarsch.dexhub( 6973): Explicit concurrent copying GC freed 17(16KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2707KB/5415KB, paused 24us,5us total 5.464ms
+01-01 15:03:31.265 I/erbarsch.dexhub( 6973): Explicit concurrent copying GC freed 10951(419KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2704KB/5408KB, paused 29us,4us total 4.037ms
+01-01 15:03:32.431 I/ActivityManager(  485): Force stopping de.blauerbarsch.dexhub appid=10174 user=0: from pid 7259
+01-01 15:03:32.434 I/ActivityManager(  485): Killing 6973:de.blauerbarsch.dexhub/u0a174 (adj 0): stop de.blauerbarsch.dexhub due to from pid 7259
+01-01 15:03:32.441 W/ActivityTaskManager(  485): Force removing ActivityRecord{5be772b u0 de.blauerbarsch.dexhub/.MainActivity} t11 f}}: app died, no saved state
+01-01 15:03:32.448 W/InputManager-JNI(  485): Input channel object 'bc3a07a de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity (client)' was disposed without first being removed with the input manager!
+01-01 15:03:32.497 D/CarrierSvcBindHelper(  984): onHandleForceStop: [de.blauerbarsch.dexhub]
+01-01 15:03:32.505 V/ActivityManager(  485): Got obituary of 6973:de.blauerbarsch.dexhub
+01-01 15:03:32.539 I/ActivityTaskManager(  485): START u0 {flg=0x10000000 cmp=de.blauerbarsch.dexhub/.MainActivity (has extras)} from uid 2000
+01-01 15:03:32.606 D/CoreBackPreview(  485): Window{dd2401f u0 Splash Screen de.blauerbarsch.dexhub}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b490935, mPriority=0}
+01-01 15:03:32.629 I/ActivityManager(  485): Start proc 7272:de.blauerbarsch.dexhub/u0a174 for next-top-activity {de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity}
+01-01 15:03:32.651 I/erbarsch.dexhub( 7272): Using CollectorTypeCC GC.
+01-01 15:03:32.652 W/erbarsch.dexhub( 7272): Unexpected CPU variant for x86: x86_64.
+01-01 15:03:32.652 W/erbarsch.dexhub( 7272): Known variants: atom, sandybridge, silvermont, kabylake, default
+01-01 15:03:32.697 D/nativeloader( 7272): Configuring classloader-namespace for other apk /data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/lib/x86_64:/data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/de.blauerbarsch.dexhub
+01-01 15:03:32.719 V/GraphicsEnvironment( 7272): ANGLE Developer option for 'de.blauerbarsch.dexhub' set to: 'default'
+01-01 15:03:32.719 V/GraphicsEnvironment( 7272): ANGLE GameManagerService for de.blauerbarsch.dexhub: false
+01-01 15:03:32.837 D/DOTNET  ( 7272): AndroidCryptoNative_InitLibraryOnLoad: jint AndroidCryptoNative_InitLibraryOnLoad(JavaVM *, void *) in /__w/1/s/src/runtime/src/native/libs/System.Security.Cryptography.Native.Android/pal_jni.c
+01-01 15:03:32.838 D/DOTNET  ( 7272): GetOptionalClassGRef: optional class com/android/org/conscrypt/OpenSSLEngineImpl was not found
+01-01 15:03:33.059 W/PeoplePU( 6332): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+01-01 15:03:33.059 W/PeoplePU( 6332): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+01-01 15:03:33.059 W/PeoplePU( 6332): 	at android.os.Parcel.createException(Parcel.java:2995)
+01-01 15:03:33.059 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2978)
+01-01 15:03:33.059 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2920)
+01-01 15:03:33.059 W/PeoplePU( 6332): Caused by: android.os.RemoteException: Remote stack trace:
+01-01 15:03:33.059 W/PeoplePU( 6332): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+01-01 15:03:33.059 W/PeoplePU( 6332): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+01-01 15:03:33.059 W/PeoplePU( 6332): 	at android.os.Parcel.createException(Parcel.java:2995)
+01-01 15:03:33.059 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2978)
+01-01 15:03:33.059 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2920)
+01-01 15:03:33.060 W/PeoplePU( 6332): java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+01-01 15:03:33.060 W/PeoplePU( 6332): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+01-01 15:03:33.060 W/PeoplePU( 6332): 	at android.os.Parcel.createException(Parcel.java:2995)
+01-01 15:03:33.060 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2978)
+01-01 15:03:33.060 W/PeoplePU( 6332): 	at android.os.Parcel.readException(Parcel.java:2920)
+01-01 15:03:33.256 W/GmsPipelineLogger( 6332): java.lang.NullPointerException
+01-01 15:03:33.421 I/SemanticLocation( 6284): java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+01-01 15:03:33.421 I/SemanticLocation( 6284): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+01-01 15:03:33.480 W/NetworkScheduler( 6284): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+01-01 15:03:33.506 I/SemanticLocation( 6284): java.io.FileNotFoundException: /data/user/0/com.google.android.gms/files/model_bundle_metadata.pb: open failed: ENOENT (No such file or directory)
+01-01 15:03:33.506 I/SemanticLocation( 6284): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+01-01 15:03:34.387 I/erbarsch.dexhub( 7272): Explicit concurrent copying GC freed 4860(437KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 1977KB/3954KB, paused 75us,3us total 4.320ms
+01-01 15:03:35.456 I/erbarsch.dexhub( 7272): Explicit concurrent copying GC freed 351(67KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2061KB/4123KB, paused 19us,5us total 3.479ms
+01-01 15:03:35.511 E/d       ( 1663): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@b043508} with executor MoreExecutors.directExecutor()
+01-01 15:03:35.511 E/d       ( 1663): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+01-01 15:03:35.857 E/d       ( 1663): RuntimeException while executing runnable cb{com.google.apps.tiktok.tracing.ej@e2aea98} with executor MoreExecutors.directExecutor()
+01-01 15:03:35.857 E/d       ( 1663): java.lang.NullPointerException: Attempt to read from field 'java.lang.String com.google.android.libraries.mdi.download.ae.b' on a null object reference in method 'void com.google.android.libraries.mdi.download.h.bq.gH(java.lang.Object)'
+01-01 15:03:36.000 D/CoreBackPreview(  485): Window{46bac48 u0 de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f391006, mPriority=0}
+01-01 15:03:36.477 I/erbarsch.dexhub( 7272): Explicit concurrent copying GC freed 1749(218KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2212KB/4425KB, paused 36us,3us total 3.010ms
+01-01 15:03:36.543 I/AVALONIA( 7272): Surface Created
+01-01 15:03:39.656 W/monodroid-assembly( 7272): Timeout while waiting for shared library 'libandroid.so' to load.
+01-01 15:03:42.663 W/monodroid-assembly( 7272): Timeout while waiting for shared library 'android' to load.
+01-01 15:03:42.663 W/monodroid-assembly( 7272): Shared library 'android' not loaded, p/invoke 'ANativeWindow_fromSurface' may fail
+01-01 15:03:42.773 I/erbarsch.dexhub( 7272): Explicit concurrent copying GC freed 186(49KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2211KB/4422KB, paused 11us,3us total 2.699ms
+01-01 15:03:42.874 I/AVALONIA( 7272): Surface Changed
+01-01 15:03:43.512 I/ActivityTaskManager(  485): Displayed de.blauerbarsch.dexhub/.MainActivity: +10s968ms
+01-01 15:03:43.529 W/InputManager-JNI(  485): Input channel object 'dd2401f Splash Screen de.blauerbarsch.dexhub (client)' was disposed without first being removed with the input manager!
+01-01 15:03:43.530 D/CoreBackPreview(  485): Window{dd2401f u0 Splash Screen de.blauerbarsch.dexhub EXITING}: Setting back callback null
+01-01 15:03:43.553 I/GoogleInputMethodService( 1447): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=de.blauerbarsch.dexhub fieldId=-1 fieldName=null extras=null}, false)
+01-01 15:03:43.559 D/ProfileInstaller( 7272): Installing profile for de.blauerbarsch.dexhub
+01-01 15:03:43.753 E/cr_CronetUrlRequestContext( 1663): Exception in upload method
+01-01 15:03:43.770 I/erbarsch.dexhub( 7272): Explicit concurrent copying GC freed 2479(216KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2710KB/5420KB, paused 27us,3us total 5.827ms
+01-01 15:03:43.895 I/erbarsch.dexhub( 7272): Explicit concurrent copying GC freed 261(36KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2722KB/5444KB, paused 41us,4us total 4.847ms
+01-01 15:03:43.905 I/erbarsch.dexhub( 7272): Explicit concurrent copying GC freed 12(31KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2706KB/5412KB, paused 24us,3us total 4.368ms
+01-01 15:03:44.291 I/erbarsch.dexhub( 7272): Explicit concurrent copying GC freed 198(48KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2705KB/5411KB, paused 37us,5us total 6.463ms
+01-01 15:03:46.597 I/erbarsch.dexhub( 7272): Explicit concurrent copying GC freed 2439(132KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2717KB/5435KB, paused 33us,4us total 4.806ms
+01-01 15:03:53.866 E/A       ( 1663): java.util.concurrent.CancellationException: Task was cancelled.
+01-01 15:03:53.869 E/BgTaskExecutorImpl( 1663): java.util.concurrent.CancellationException: Task was cancelled.
+01-01 15:03:54.251 E/A       ( 1663): java.util.concurrent.CancellationException: Task was cancelled.
+01-01 15:03:54.254 E/BgTaskExecutorImpl( 1663): java.util.concurrent.CancellationException: Task was cancelled.
+01-01 15:03:54.913 I/ActivityManager(  485): Force stopping de.blauerbarsch.dexhub appid=10174 user=0: from pid 7435
+01-01 15:03:54.915 I/ActivityManager(  485): Killing 7272:de.blauerbarsch.dexhub/u0a174 (adj 0): stop de.blauerbarsch.dexhub due to from pid 7435
+01-01 15:03:54.916 W/ActivityTaskManager(  485): Force removing ActivityRecord{da8bac3 u0 de.blauerbarsch.dexhub/.MainActivity} t12 f}}: app died, no saved state
+01-01 15:03:54.924 W/InputManager-JNI(  485): Input channel object '46bac48 de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity (client)' was disposed without first being removed with the input manager!
+01-01 15:03:54.946 D/CarrierSvcBindHelper(  984): onHandleForceStop: [de.blauerbarsch.dexhub]
+01-01 15:03:54.969 I/ActivityTaskManager(  485): START u0 {flg=0x10000000 cmp=de.blauerbarsch.dexhub/.MainActivity (has extras)} from uid 2000
+01-01 15:03:54.987 W/ActivityManager(  485): ProcessRecord{f0e03b1 0:de.blauerbarsch.dexhub/u0a174} is attached to a previous process 7272
+01-01 15:03:54.999 D/CoreBackPreview(  485): Window{a67fd89 u0 Splash Screen de.blauerbarsch.dexhub}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9b97daf, mPriority=0}
+01-01 15:03:55.003 W/ActivityManager(  485): ProcessRecord{f0e03b1 0:de.blauerbarsch.dexhub/u0a174} is attached to a previous process 7272
+01-01 15:03:55.003 W/ActivityManager(  485): ProcessRecord{f0e03b1 0:de.blauerbarsch.dexhub/u0a174} is attached to a previous process 7272
+01-01 15:03:55.007 V/ActivityManager(  485): Got obituary of 7272:de.blauerbarsch.dexhub
+01-01 15:03:55.017 I/ActivityManager(  485): Start proc 7447:de.blauerbarsch.dexhub/u0a174 for next-top-activity {de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity}
+01-01 15:03:55.031 I/erbarsch.dexhub( 7447): Using CollectorTypeCC GC.
+01-01 15:03:55.032 W/erbarsch.dexhub( 7447): Unexpected CPU variant for x86: x86_64.
+01-01 15:03:55.032 W/erbarsch.dexhub( 7447): Known variants: atom, sandybridge, silvermont, kabylake, default
+01-01 15:03:55.086 D/nativeloader( 7447): Configuring classloader-namespace for other apk /data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/lib/x86_64:/data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/de.blauerbarsch.dexhub
+01-01 15:03:55.093 V/GraphicsEnvironment( 7447): ANGLE Developer option for 'de.blauerbarsch.dexhub' set to: 'default'
+01-01 15:03:55.094 V/GraphicsEnvironment( 7447): ANGLE GameManagerService for de.blauerbarsch.dexhub: false
+01-01 15:03:55.159 D/DOTNET  ( 7447): AndroidCryptoNative_InitLibraryOnLoad: jint AndroidCryptoNative_InitLibraryOnLoad(JavaVM *, void *) in /__w/1/s/src/runtime/src/native/libs/System.Security.Cryptography.Native.Android/pal_jni.c
+01-01 15:03:55.159 D/DOTNET  ( 7447): GetOptionalClassGRef: optional class com/android/org/conscrypt/OpenSSLEngineImpl was not found
+01-01 15:03:56.745 I/erbarsch.dexhub( 7447): Explicit concurrent copying GC freed 4790(449KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 1982KB/3964KB, paused 37us,5us total 13.917ms
+01-01 15:03:57.813 I/erbarsch.dexhub( 7447): Explicit concurrent copying GC freed 361(67KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2065KB/4131KB, paused 53us,4us total 6.036ms
+01-01 15:03:58.220 D/CoreBackPreview(  485): Window{e6b7052 u0 de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7627c20, mPriority=0}
+01-01 15:03:58.469 I/erbarsch.dexhub( 7447): Explicit concurrent copying GC freed 1749(218KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2217KB/4434KB, paused 13us,4us total 2.897ms
+01-01 15:03:58.623 I/AVALONIA( 7447): Surface Created
+01-01 15:04:01.724 W/monodroid-assembly( 7447): Timeout while waiting for shared library 'libandroid.so' to load.
+01-01 15:04:04.731 W/monodroid-assembly( 7447): Timeout while waiting for shared library 'android' to load.
+01-01 15:04:04.731 W/monodroid-assembly( 7447): Shared library 'android' not loaded, p/invoke 'ANativeWindow_fromSurface' may fail
+01-01 15:04:04.852 I/erbarsch.dexhub( 7447): Explicit concurrent copying GC freed 213(48KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2232KB/4464KB, paused 50us,3us total 3.957ms
+01-01 15:04:04.937 I/AVALONIA( 7447): Surface Changed
+01-01 15:04:05.528 I/ActivityTaskManager(  485): Displayed de.blauerbarsch.dexhub/.MainActivity: +10s557ms
+01-01 15:04:05.551 D/CoreBackPreview(  485): Window{a67fd89 u0 Splash Screen de.blauerbarsch.dexhub EXITING}: Setting back callback null
+01-01 15:04:05.551 W/InputManager-JNI(  485): Input channel object 'a67fd89 Splash Screen de.blauerbarsch.dexhub (client)' was disposed without first being removed with the input manager!
+01-01 15:04:05.563 I/GoogleInputMethodService( 1447): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=de.blauerbarsch.dexhub fieldId=-1 fieldName=null extras=null}, false)
+01-01 15:04:05.568 D/ProfileInstaller( 7447): Installing profile for de.blauerbarsch.dexhub
+01-01 15:04:05.776 I/erbarsch.dexhub( 7447): Explicit concurrent copying GC freed 2482(211KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2712KB/5425KB, paused 26us,3us total 4.529ms
+01-01 15:04:05.917 I/erbarsch.dexhub( 7447): Explicit concurrent copying GC freed 288(35KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2709KB/5418KB, paused 58us,3us total 4.174ms
+01-01 15:04:05.938 I/erbarsch.dexhub( 7447): Explicit concurrent copying GC freed 3(16KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2709KB/5418KB, paused 24us,33us total 4.699ms
+01-01 15:04:06.147 I/erbarsch.dexhub( 7447): Explicit concurrent copying GC freed 395(65KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2708KB/5416KB, paused 11us,4us total 5.074ms
+01-01 15:04:06.647 I/erbarsch.dexhub( 7447): Explicit concurrent copying GC freed 630(51KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2704KB/5408KB, paused 41us,7us total 6.235ms
+01-01 15:04:17.184 I/ActivityManager(  485): Force stopping de.blauerbarsch.dexhub appid=10174 user=0: from pid 7500
+01-01 15:04:17.185 I/ActivityManager(  485): Killing 7447:de.blauerbarsch.dexhub/u0a174 (adj 0): stop de.blauerbarsch.dexhub due to from pid 7500
+01-01 15:04:17.185 W/ActivityTaskManager(  485): Force removing ActivityRecord{4b0d342 u0 de.blauerbarsch.dexhub/.MainActivity} t13 f}}: app died, no saved state
+01-01 15:04:17.187 W/InputManager-JNI(  485): Input channel object 'e6b7052 de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity (client)' was disposed without first being removed with the input manager!
+01-01 15:04:17.212 D/CarrierSvcBindHelper(  984): onHandleForceStop: [de.blauerbarsch.dexhub]
+01-01 15:04:17.249 I/ActivityTaskManager(  485): START u0 {flg=0x10000000 cmp=de.blauerbarsch.dexhub/.MainActivity (has extras)} from uid 2000
+01-01 15:04:17.264 V/ActivityManager(  485): Got obituary of 7447:de.blauerbarsch.dexhub
+01-01 15:04:17.274 W/InputMethodManagerService(  485): Got RemoteException sending setActive(false) notification to pid 7447 uid 10174
+01-01 15:04:17.283 I/ActivityManager(  485): Start proc 7511:de.blauerbarsch.dexhub/u0a174 for next-top-activity {de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity}
+01-01 15:04:17.283 D/CoreBackPreview(  485): Window{4b2bf12 u0 Splash Screen de.blauerbarsch.dexhub}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9807799, mPriority=0}
+01-01 15:04:17.288 I/erbarsch.dexhub( 7511): Using CollectorTypeCC GC.
+01-01 15:04:17.289 W/erbarsch.dexhub( 7511): Unexpected CPU variant for x86: x86_64.
+01-01 15:04:17.289 W/erbarsch.dexhub( 7511): Known variants: atom, sandybridge, silvermont, kabylake, default
+01-01 15:04:17.319 D/nativeloader( 7511): Configuring classloader-namespace for other apk /data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/lib/x86_64:/data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/de.blauerbarsch.dexhub
+01-01 15:04:17.321 V/GraphicsEnvironment( 7511): ANGLE Developer option for 'de.blauerbarsch.dexhub' set to: 'default'
+01-01 15:04:17.322 V/GraphicsEnvironment( 7511): ANGLE GameManagerService for de.blauerbarsch.dexhub: false
+01-01 15:04:17.373 D/DOTNET  ( 7511): AndroidCryptoNative_InitLibraryOnLoad: jint AndroidCryptoNative_InitLibraryOnLoad(JavaVM *, void *) in /__w/1/s/src/runtime/src/native/libs/System.Security.Cryptography.Native.Android/pal_jni.c
+01-01 15:04:17.373 D/DOTNET  ( 7511): GetOptionalClassGRef: optional class com/android/org/conscrypt/OpenSSLEngineImpl was not found
+01-01 15:04:17.993 I/erbarsch.dexhub( 7511): Explicit concurrent copying GC freed 4872(457KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2025KB/4051KB, paused 134us,3us total 3.805ms
+01-01 15:04:18.887 W/TapAndPay( 6284): java.lang.NullPointerException: NfcAdapter is null
+01-01 15:04:19.009 W/GLSUser ( 6284): [AppCertManager] Exception while requesting key: 
+01-01 15:04:19.009 W/GLSUser ( 6284): java.util.concurrent.ExecutionException: avvw: Parse Proto Exception.
+01-01 15:04:19.009 W/GLSUser ( 6284): Caused by: avvw: Parse Proto Exception.
+01-01 15:04:19.013 D/CoreBackPreview(  485): Window{c1fdd88 u0 de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@841c346, mPriority=0}
+01-01 15:04:19.056 I/erbarsch.dexhub( 7511): Explicit concurrent copying GC freed 2039(233KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2213KB/4427KB, paused 13us,3us total 4.168ms
+01-01 15:04:19.412 I/AVALONIA( 7511): Surface Created
+01-01 15:04:22.510 W/monodroid-assembly( 7511): Timeout while waiting for shared library 'libandroid.so' to load.
+01-01 15:04:25.515 W/monodroid-assembly( 7511): Timeout while waiting for shared library 'android' to load.
+01-01 15:04:25.515 W/monodroid-assembly( 7511): Shared library 'android' not loaded, p/invoke 'ANativeWindow_fromSurface' may fail
+01-01 15:04:25.638 I/erbarsch.dexhub( 7511): Explicit concurrent copying GC freed 234(66KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2227KB/4455KB, paused 58us,3us total 4.039ms
+01-01 15:04:25.737 I/AVALONIA( 7511): Surface Changed
+01-01 15:04:26.279 I/ActivityTaskManager(  485): Displayed de.blauerbarsch.dexhub/.MainActivity: +9s27ms
+01-01 15:04:26.302 D/CoreBackPreview(  485): Window{4b2bf12 u0 Splash Screen de.blauerbarsch.dexhub EXITING}: Setting back callback null
+01-01 15:04:26.302 W/InputManager-JNI(  485): Input channel object '4b2bf12 Splash Screen de.blauerbarsch.dexhub (client)' was disposed without first being removed with the input manager!
+01-01 15:04:26.399 D/ProfileInstaller( 7511): Installing profile for de.blauerbarsch.dexhub
+01-01 15:04:26.463 I/erbarsch.dexhub( 7511): Explicit concurrent copying GC freed 2404(191KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2708KB/5416KB, paused 29us,3us total 4.024ms
+01-01 15:04:26.588 I/erbarsch.dexhub( 7511): Explicit concurrent copying GC freed 270(35KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2704KB/5408KB, paused 29us,6us total 4.840ms
+01-01 15:04:26.733 I/erbarsch.dexhub( 7511): Explicit concurrent copying GC freed 156(31KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2704KB/5408KB, paused 26us,3us total 4.159ms
+01-01 15:04:26.788 I/GoogleInputMethodService( 1447): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=de.blauerbarsch.dexhub fieldId=-1 fieldName=null extras=null}, false)
+01-01 15:04:27.295 I/erbarsch.dexhub( 7511): Explicit concurrent copying GC freed 99(94KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2706KB/5412KB, paused 35us,3us total 7.100ms
+01-01 15:04:27.429 I/erbarsch.dexhub( 7511): Explicit concurrent copying GC freed 156(31KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2706KB/5413KB, paused 11us,3us total 3.780ms
+01-01 15:04:27.444 I/erbarsch.dexhub( 7511): Explicit concurrent copying GC freed 3(16KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2706KB/5413KB, paused 10us,3us total 3.986ms
+01-01 15:04:38.393 I/ActivityManager(  485): Force stopping de.blauerbarsch.dexhub appid=10174 user=0: from pid 7585
+01-01 15:04:38.394 I/ActivityManager(  485): Killing 7511:de.blauerbarsch.dexhub/u0a174 (adj 0): stop de.blauerbarsch.dexhub due to from pid 7585
+01-01 15:04:38.394 W/ActivityTaskManager(  485): Force removing ActivityRecord{76f556b u0 de.blauerbarsch.dexhub/.MainActivity} t14 f}}: app died, no saved state
+01-01 15:04:38.396 W/InputManager-JNI(  485): Input channel object 'c1fdd88 de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity (client)' was disposed without first being removed with the input manager!
+01-01 15:04:38.414 D/CarrierSvcBindHelper(  984): onHandleForceStop: [de.blauerbarsch.dexhub]
+01-01 15:04:38.451 I/ActivityTaskManager(  485): START u0 {flg=0x10000000 cmp=de.blauerbarsch.dexhub/.MainActivity (has extras)} from uid 2000
+01-01 15:04:38.471 V/ActivityManager(  485): Got obituary of 7511:de.blauerbarsch.dexhub
+01-01 15:04:38.489 D/CoreBackPreview(  485): Window{7a5e56d u0 Splash Screen de.blauerbarsch.dexhub}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a0469f0, mPriority=0}
+01-01 15:04:38.489 I/ActivityManager(  485): Start proc 7598:de.blauerbarsch.dexhub/u0a174 for next-top-activity {de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity}
+01-01 15:04:38.505 I/erbarsch.dexhub( 7598): Using CollectorTypeCC GC.
+01-01 15:04:38.505 W/erbarsch.dexhub( 7598): Unexpected CPU variant for x86: x86_64.
+01-01 15:04:38.505 W/erbarsch.dexhub( 7598): Known variants: atom, sandybridge, silvermont, kabylake, default
+01-01 15:04:38.521 D/nativeloader( 7598): Configuring classloader-namespace for other apk /data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/lib/x86_64:/data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/de.blauerbarsch.dexhub
+01-01 15:04:38.523 V/GraphicsEnvironment( 7598): ANGLE Developer option for 'de.blauerbarsch.dexhub' set to: 'default'
+01-01 15:04:38.524 V/GraphicsEnvironment( 7598): ANGLE GameManagerService for de.blauerbarsch.dexhub: false
+01-01 15:04:38.574 D/DOTNET  ( 7598): AndroidCryptoNative_InitLibraryOnLoad: jint AndroidCryptoNative_InitLibraryOnLoad(JavaVM *, void *) in /__w/1/s/src/runtime/src/native/libs/System.Security.Cryptography.Native.Android/pal_jni.c
+01-01 15:04:38.575 D/DOTNET  ( 7598): GetOptionalClassGRef: optional class com/android/org/conscrypt/OpenSSLEngineImpl was not found
+01-01 15:04:39.178 I/erbarsch.dexhub( 7598): Explicit concurrent copying GC freed 4796(433KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2013KB/4027KB, paused 75us,3us total 3.228ms
+01-01 15:04:40.154 D/CoreBackPreview(  485): Window{849c9e4 u0 de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7db0d02, mPriority=0}
+01-01 15:04:40.205 I/erbarsch.dexhub( 7598): Explicit concurrent copying GC freed 2054(268KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2218KB/4436KB, paused 20us,5us total 5.645ms
+01-01 15:04:40.567 I/AVALONIA( 7598): Surface Created
+01-01 15:04:43.675 W/monodroid-assembly( 7598): Timeout while waiting for shared library 'libandroid.so' to load.
+01-01 15:04:46.675 W/monodroid-assembly( 7598): Timeout while waiting for shared library 'android' to load.
+01-01 15:04:46.675 W/monodroid-assembly( 7598): Shared library 'android' not loaded, p/invoke 'ANativeWindow_fromSurface' may fail
+01-01 15:04:46.789 I/erbarsch.dexhub( 7598): Explicit concurrent copying GC freed 252(50KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2216KB/4432KB, paused 44us,4us total 4.160ms
+01-01 15:04:46.884 I/AVALONIA( 7598): Surface Changed
+01-01 15:04:47.380 I/ActivityTaskManager(  485): Displayed de.blauerbarsch.dexhub/.MainActivity: +8s929ms
+01-01 15:04:47.401 W/InputManager-JNI(  485): Input channel object '7a5e56d Splash Screen de.blauerbarsch.dexhub (client)' was disposed without first being removed with the input manager!
+01-01 15:04:47.402 D/CoreBackPreview(  485): Window{7a5e56d u0 Splash Screen de.blauerbarsch.dexhub EXITING}: Setting back callback null
+01-01 15:04:47.408 I/GoogleInputMethodService( 1447): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=de.blauerbarsch.dexhub fieldId=-1 fieldName=null extras=null}, false)
+01-01 15:04:47.443 D/ProfileInstaller( 7598): Installing profile for de.blauerbarsch.dexhub
+01-01 15:04:47.562 I/erbarsch.dexhub( 7598): Explicit concurrent copying GC freed 2562(238KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2714KB/5427KB, paused 51us,3us total 4.327ms
+01-01 15:04:47.684 I/erbarsch.dexhub( 7598): Explicit concurrent copying GC freed 257(36KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2725KB/5451KB, paused 46us,44us total 4.486ms
+01-01 15:04:47.749 I/erbarsch.dexhub( 7598): Explicit concurrent copying GC freed 84(31KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2710KB/5420KB, paused 27us,3us total 4.099ms
+01-01 15:04:48.016 I/erbarsch.dexhub( 7598): Explicit concurrent copying GC freed 194(64KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2725KB/5450KB, paused 35us,4us total 9.434ms
+01-01 15:04:59.490 I/ActivityManager(  485): Force stopping de.blauerbarsch.dexhub appid=10174 user=0: from pid 7649
+01-01 15:04:59.491 I/ActivityManager(  485): Killing 7598:de.blauerbarsch.dexhub/u0a174 (adj 0): stop de.blauerbarsch.dexhub due to from pid 7649
+01-01 15:04:59.491 W/ActivityTaskManager(  485): Force removing ActivityRecord{9ba77d8 u0 de.blauerbarsch.dexhub/.MainActivity} t15 f}}: app died, no saved state
+01-01 15:04:59.494 W/InputManager-JNI(  485): Input channel object '849c9e4 de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity (client)' was disposed without first being removed with the input manager!
+01-01 15:04:59.507 D/CarrierSvcBindHelper(  984): onHandleForceStop: [de.blauerbarsch.dexhub]
+01-01 15:04:59.537 I/ActivityTaskManager(  485): START u0 {flg=0x10000000 cmp=de.blauerbarsch.dexhub/.MainActivity (has extras)} from uid 2000
+01-01 15:04:59.549 W/ActivityManager(  485): ProcessRecord{be4c233 0:de.blauerbarsch.dexhub/u0a174} is attached to a previous process 7598
+01-01 15:04:59.552 D/CoreBackPreview(  485): Window{427e4e6 u0 Splash Screen de.blauerbarsch.dexhub}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@79fe67d, mPriority=0}
+01-01 15:04:59.563 W/ActivityManager(  485): ProcessRecord{be4c233 0:de.blauerbarsch.dexhub/u0a174} is attached to a previous process 7598
+01-01 15:04:59.563 W/ActivityManager(  485): ProcessRecord{be4c233 0:de.blauerbarsch.dexhub/u0a174} is attached to a previous process 7598
+01-01 15:04:59.585 V/ActivityManager(  485): Got obituary of 7598:de.blauerbarsch.dexhub
+01-01 15:04:59.590 I/ActivityManager(  485): Start proc 7662:de.blauerbarsch.dexhub/u0a174 for next-top-activity {de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity}
+01-01 15:04:59.591 W/CorpusConfigHelper( 1663): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+01-01 15:04:59.607 I/erbarsch.dexhub( 7662): Using CollectorTypeCC GC.
+01-01 15:04:59.608 W/erbarsch.dexhub( 7662): Unexpected CPU variant for x86: x86_64.
+01-01 15:04:59.608 W/erbarsch.dexhub( 7662): Known variants: atom, sandybridge, silvermont, kabylake, default
+01-01 15:04:59.651 D/nativeloader( 7662): Configuring classloader-namespace for other apk /data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/lib/x86_64:/data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/de.blauerbarsch.dexhub
+01-01 15:04:59.664 V/GraphicsEnvironment( 7662): ANGLE Developer option for 'de.blauerbarsch.dexhub' set to: 'default'
+01-01 15:04:59.664 V/GraphicsEnvironment( 7662): ANGLE GameManagerService for de.blauerbarsch.dexhub: false
+01-01 15:04:59.705 D/DOTNET  ( 7662): AndroidCryptoNative_InitLibraryOnLoad: jint AndroidCryptoNative_InitLibraryOnLoad(JavaVM *, void *) in /__w/1/s/src/runtime/src/native/libs/System.Security.Cryptography.Native.Android/pal_jni.c
+01-01 15:04:59.706 D/DOTNET  ( 7662): GetOptionalClassGRef: optional class com/android/org/conscrypt/OpenSSLEngineImpl was not found
+01-01 15:05:00.355 I/erbarsch.dexhub( 7662): Explicit concurrent copying GC freed 4799(449KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2013KB/4027KB, paused 94us,3us total 3.198ms
+01-01 15:05:01.334 D/CoreBackPreview(  485): Window{9fefd91 u0 de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9bd50f7, mPriority=0}
+01-01 15:05:01.373 I/erbarsch.dexhub( 7662): Explicit concurrent copying GC freed 2051(253KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2218KB/4436KB, paused 35us,3us total 3.221ms
+01-01 15:05:01.730 I/AVALONIA( 7662): Surface Created
+01-01 15:05:04.843 W/monodroid-assembly( 7662): Timeout while waiting for shared library 'libandroid.so' to load.
+01-01 15:05:07.848 W/monodroid-assembly( 7662): Timeout while waiting for shared library 'android' to load.
+01-01 15:05:07.848 W/monodroid-assembly( 7662): Shared library 'android' not loaded, p/invoke 'ANativeWindow_fromSurface' may fail
+01-01 15:05:07.977 I/erbarsch.dexhub( 7662): Explicit concurrent copying GC freed 254(66KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2215KB/4431KB, paused 29us,4us total 3.448ms
+01-01 15:05:08.072 I/AVALONIA( 7662): Surface Changed
+01-01 15:05:08.707 I/ActivityTaskManager(  485): Displayed de.blauerbarsch.dexhub/.MainActivity: +9s169ms
+01-01 15:05:08.715 W/InputManager-JNI(  485): Input channel object '427e4e6 Splash Screen de.blauerbarsch.dexhub (client)' was disposed without first being removed with the input manager!
+01-01 15:05:08.716 D/CoreBackPreview(  485): Window{427e4e6 u0 Splash Screen de.blauerbarsch.dexhub EXITING}: Setting back callback null
+01-01 15:05:08.753 D/ProfileInstaller( 7662): Installing profile for de.blauerbarsch.dexhub
+01-01 15:05:08.758 I/GoogleInputMethodService( 1447): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=de.blauerbarsch.dexhub fieldId=-1 fieldName=null extras=null}, false)
+01-01 15:05:08.888 I/erbarsch.dexhub( 7662): Explicit concurrent copying GC freed 2351(189KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2714KB/5428KB, paused 12us,3us total 4.081ms
+01-01 15:05:09.010 I/erbarsch.dexhub( 7662): Explicit concurrent copying GC freed 270(35KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2726KB/5452KB, paused 31us,4us total 4.463ms
+01-01 15:05:09.076 I/erbarsch.dexhub( 7662): Explicit concurrent copying GC freed 57(31KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2711KB/5422KB, paused 26us,3us total 4.206ms
+01-01 15:05:09.362 I/erbarsch.dexhub( 7662): Explicit concurrent copying GC freed 431(81KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2709KB/5419KB, paused 13us,5us total 6.126ms
+01-01 15:05:09.375 I/erbarsch.dexhub( 7662): Explicit concurrent copying GC freed 26(32KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2709KB/5419KB, paused 35us,4us total 5.804ms
+01-01 15:05:20.829 I/ActivityManager(  485): Force stopping de.blauerbarsch.dexhub appid=10174 user=0: from pid 7712
+01-01 15:05:20.830 I/ActivityManager(  485): Killing 7662:de.blauerbarsch.dexhub/u0a174 (adj 0): stop de.blauerbarsch.dexhub due to from pid 7712
+01-01 15:05:20.830 W/ActivityTaskManager(  485): Force removing ActivityRecord{78dd11a u0 de.blauerbarsch.dexhub/.MainActivity} t16 f}}: app died, no saved state
+01-01 15:05:20.833 W/InputManager-JNI(  485): Input channel object '9fefd91 de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity (client)' was disposed without first being removed with the input manager!
+01-01 15:05:20.867 D/CarrierSvcBindHelper(  984): onHandleForceStop: [de.blauerbarsch.dexhub]
+01-01 15:05:20.907 V/ActivityManager(  485): Got obituary of 7662:de.blauerbarsch.dexhub
+01-01 15:05:20.917 W/CorpusConfigHelper( 1663): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+01-01 15:05:20.921 I/ActivityTaskManager(  485): START u0 {flg=0x10000000 cmp=de.blauerbarsch.dexhub/.MainActivity (has extras)} from uid 2000
+01-01 15:05:20.956 I/ActivityManager(  485): Start proc 7725:de.blauerbarsch.dexhub/u0a174 for next-top-activity {de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity}
+01-01 15:05:20.956 D/CoreBackPreview(  485): Window{836fc84 u0 Splash Screen de.blauerbarsch.dexhub}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4cde269, mPriority=0}
+01-01 15:05:20.963 I/erbarsch.dexhub( 7725): Using CollectorTypeCC GC.
+01-01 15:05:20.963 W/erbarsch.dexhub( 7725): Unexpected CPU variant for x86: x86_64.
+01-01 15:05:20.963 W/erbarsch.dexhub( 7725): Known variants: atom, sandybridge, silvermont, kabylake, default
+01-01 15:05:20.997 D/nativeloader( 7725): Configuring classloader-namespace for other apk /data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/lib/x86_64:/data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/de.blauerbarsch.dexhub
+01-01 15:05:21.002 V/GraphicsEnvironment( 7725): ANGLE Developer option for 'de.blauerbarsch.dexhub' set to: 'default'
+01-01 15:05:21.002 V/GraphicsEnvironment( 7725): ANGLE GameManagerService for de.blauerbarsch.dexhub: false
+01-01 15:05:21.040 D/DOTNET  ( 7725): AndroidCryptoNative_InitLibraryOnLoad: jint AndroidCryptoNative_InitLibraryOnLoad(JavaVM *, void *) in /__w/1/s/src/runtime/src/native/libs/System.Security.Cryptography.Native.Android/pal_jni.c
+01-01 15:05:21.040 D/DOTNET  ( 7725): GetOptionalClassGRef: optional class com/android/org/conscrypt/OpenSSLEngineImpl was not found
+01-01 15:05:21.654 I/erbarsch.dexhub( 7725): Explicit concurrent copying GC freed 4814(451KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2015KB/4031KB, paused 20us,3us total 2.370ms
+01-01 15:05:22.631 D/CoreBackPreview(  485): Window{9e70911 u0 de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@dd50877, mPriority=0}
+01-01 15:05:22.670 I/erbarsch.dexhub( 7725): Explicit concurrent copying GC freed 2038(235KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2217KB/4435KB, paused 13us,4us total 2.824ms
+01-01 15:05:23.033 I/AVALONIA( 7725): Surface Created
+01-01 15:05:26.146 W/monodroid-assembly( 7725): Timeout while waiting for shared library 'libandroid.so' to load.
+01-01 15:05:29.154 W/monodroid-assembly( 7725): Timeout while waiting for shared library 'android' to load.
+01-01 15:05:29.154 W/monodroid-assembly( 7725): Shared library 'android' not loaded, p/invoke 'ANativeWindow_fromSurface' may fail
+01-01 15:05:29.268 I/erbarsch.dexhub( 7725): Explicit concurrent copying GC freed 252(50KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2215KB/4431KB, paused 30us,3us total 3.005ms
+01-01 15:05:29.364 I/AVALONIA( 7725): Surface Changed
+01-01 15:05:29.848 I/ActivityTaskManager(  485): Displayed de.blauerbarsch.dexhub/.MainActivity: +8s925ms
+01-01 15:05:29.871 D/CoreBackPreview(  485): Window{836fc84 u0 Splash Screen de.blauerbarsch.dexhub EXITING}: Setting back callback null
+01-01 15:05:29.871 W/InputManager-JNI(  485): Input channel object '836fc84 Splash Screen de.blauerbarsch.dexhub (client)' was disposed without first being removed with the input manager!
+01-01 15:05:29.960 D/ProfileInstaller( 7725): Installing profile for de.blauerbarsch.dexhub
+01-01 15:05:29.970 I/GoogleInputMethodService( 1447): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=de.blauerbarsch.dexhub fieldId=-1 fieldName=null extras=null}, false)
+01-01 15:05:30.076 I/erbarsch.dexhub( 7725): Explicit concurrent copying GC freed 2437(205KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2730KB/5460KB, paused 33us,4us total 4.422ms
+01-01 15:05:30.211 I/erbarsch.dexhub( 7725): Explicit concurrent copying GC freed 901(104KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2802KB/5605KB, paused 31us,3us total 4.789ms
+01-01 15:05:30.266 I/erbarsch.dexhub( 7725): Explicit concurrent copying GC freed 79(32KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2802KB/5605KB, paused 26us,3us total 4.544ms
+01-01 15:05:30.363 I/erbarsch.dexhub( 7725): Explicit concurrent copying GC freed 102(31KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2802KB/5605KB, paused 29us,3us total 4.532ms
+01-01 15:05:30.506 I/erbarsch.dexhub( 7725): Explicit concurrent copying GC freed 8187(406KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2861KB/5722KB, paused 40us,5us total 7.503ms
+01-01 15:05:30.660 I/erbarsch.dexhub( 7725): Explicit concurrent copying GC freed 677(89KB) AllocSpace objects, 2(264KB) LOS objects, 49% free, 2867KB/5734KB, paused 35us,4us total 5.170ms
+01-01 15:05:30.670 I/erbarsch.dexhub( 7725): Explicit concurrent copying GC freed 104(35KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2863KB/5727KB, paused 25us,4us total 4.832ms
+01-01 15:05:30.989 I/erbarsch.dexhub( 7725): Explicit concurrent copying GC freed 1558(137KB) AllocSpace objects, 3(396KB) LOS objects, 49% free, 2870KB/5741KB, paused 11us,4us total 4.583ms
+01-01 15:05:32.433 I/erbarsch.dexhub( 7725): Explicit concurrent copying GC freed 3315(214KB) AllocSpace objects, 36(4752KB) LOS objects, 49% free, 2885KB/5771KB, paused 38us,4us total 6.382ms
+01-01 15:05:32.898 I/erbarsch.dexhub( 7725): Background concurrent copying GC freed 236(80KB) AllocSpace objects, 506(65MB) LOS objects, 28% free, 61MB/85MB, paused 281us,4.002ms total 198.856ms
+01-01 15:05:33.064 I/erbarsch.dexhub( 7725): Explicit concurrent copying GC freed 296(69KB) AllocSpace objects, 277(35MB) LOS objects, 49% free, 3028KB/6057KB, paused 28us,3us total 8.836ms
+01-01 15:05:34.136 I/erbarsch.dexhub( 7725): Explicit concurrent copying GC freed 2903(193KB) AllocSpace objects, 66(8712KB) LOS objects, 49% free, 2897KB/5795KB, paused 11us,6us total 6.832ms
+01-01 15:05:36.024 I/erbarsch.dexhub( 7725): Waiting for a blocking GC Explicit
+01-01 15:05:36.030 I/erbarsch.dexhub( 7725): WaitForGcToComplete blocked Explicit on Background for 6.112ms
+01-01 15:05:36.046 I/erbarsch.dexhub( 7725): Explicit concurrent copying GC freed 2340(129KB) AllocSpace objects, 28(3696KB) LOS objects, 49% free, 9027KB/17MB, paused 16us,9us total 15.592ms
+01-01 15:05:36.066 I/erbarsch.dexhub( 7725): WaitForGcToComplete blocked Background on Explicit for 35.290ms
+01-01 15:05:36.437 I/erbarsch.dexhub( 7725): Background concurrent copying GC freed 343(80KB) AllocSpace objects, 712(91MB) LOS objects, 24% free, 74MB/98MB, paused 80us,8us total 334.325ms
+01-01 15:05:37.097 I/erbarsch.dexhub( 7725): Explicit concurrent copying GC freed 1428(125KB) AllocSpace objects, 553(71MB) LOS objects, 49% free, 2925KB/5851KB, paused 33us,4us total 16.279ms
+01-01 15:05:37.329 I/erbarsch.dexhub( 7725): Explicit concurrent copying GC freed 276(32KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2924KB/5849KB, paused 29us,4us total 5.379ms
+01-01 15:05:37.941 I/erbarsch.dexhub( 7725): Explicit concurrent copying GC freed 772(95KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2941KB/5882KB, paused 48us,5us total 6.068ms
+01-01 15:05:37.997 I/erbarsch.dexhub( 7725): Explicit concurrent copying GC freed 101(47KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2909KB/5818KB, paused 10us,4us total 4.350ms
+01-01 15:05:41.996 I/ActivityManager(  485): Force stopping de.blauerbarsch.dexhub appid=10174 user=0: from pid 7784
+01-01 15:05:41.997 I/ActivityManager(  485): Killing 7725:de.blauerbarsch.dexhub/u0a174 (adj 0): stop de.blauerbarsch.dexhub due to from pid 7784
+01-01 15:05:41.997 W/ActivityTaskManager(  485): Force removing ActivityRecord{8429e31 u0 de.blauerbarsch.dexhub/.MainActivity} t17 f}}: app died, no saved state
+01-01 15:05:42.000 W/InputManager-JNI(  485): Input channel object '9e70911 de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity (client)' was disposed without first being removed with the input manager!
+01-01 15:05:42.056 W/InputMethodManagerService(  485): Got RemoteException sending setActive(false) notification to pid 7725 uid 10174
+01-01 15:05:42.104 D/CarrierSvcBindHelper(  984): onHandleForceStop: [de.blauerbarsch.dexhub]
+01-01 15:05:42.110 I/ActivityTaskManager(  485): START u0 {flg=0x10000000 cmp=de.blauerbarsch.dexhub/.MainActivity (has extras)} from uid 2000
+01-01 15:05:42.130 D/CoreBackPreview(  485): Window{e7d9d3c u0 Splash Screen de.blauerbarsch.dexhub}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@defac1a, mPriority=0}
+01-01 15:05:42.132 W/ActivityManager(  485): ProcessRecord{3c9a133 0:de.blauerbarsch.dexhub/u0a174} is attached to a previous process 7725
+01-01 15:05:42.134 V/ActivityManager(  485): Got obituary of 7725:de.blauerbarsch.dexhub
+01-01 15:05:42.138 I/ActivityManager(  485): Start proc 7801:de.blauerbarsch.dexhub/u0a174 for next-top-activity {de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity}
+01-01 15:05:42.153 I/erbarsch.dexhub( 7801): Using CollectorTypeCC GC.
+01-01 15:05:42.153 W/erbarsch.dexhub( 7801): Unexpected CPU variant for x86: x86_64.
+01-01 15:05:42.153 W/erbarsch.dexhub( 7801): Known variants: atom, sandybridge, silvermont, kabylake, default
+01-01 15:05:42.172 W/CorpusConfigHelper( 1663): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+01-01 15:05:42.182 D/nativeloader( 7801): Configuring classloader-namespace for other apk /data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/lib/x86_64:/data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/de.blauerbarsch.dexhub
+01-01 15:05:42.187 V/GraphicsEnvironment( 7801): ANGLE Developer option for 'de.blauerbarsch.dexhub' set to: 'default'
+01-01 15:05:42.187 V/GraphicsEnvironment( 7801): ANGLE GameManagerService for de.blauerbarsch.dexhub: false
+01-01 15:05:42.235 D/DOTNET  ( 7801): AndroidCryptoNative_InitLibraryOnLoad: jint AndroidCryptoNative_InitLibraryOnLoad(JavaVM *, void *) in /__w/1/s/src/runtime/src/native/libs/System.Security.Cryptography.Native.Android/pal_jni.c
+01-01 15:05:42.235 D/DOTNET  ( 7801): GetOptionalClassGRef: optional class com/android/org/conscrypt/OpenSSLEngineImpl was not found
+01-01 15:05:42.951 I/erbarsch.dexhub( 7801): Explicit concurrent copying GC freed 4860(437KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 1977KB/3955KB, paused 79us,3us total 3.017ms
+01-01 15:05:43.933 D/CoreBackPreview(  485): Window{6be1491 u0 de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@5f3bff7, mPriority=0}
+01-01 15:05:43.971 I/erbarsch.dexhub( 7801): Explicit concurrent copying GC freed 2053(284KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2214KB/4428KB, paused 28us,3us total 2.956ms
+01-01 15:05:44.334 I/AVALONIA( 7801): Surface Created
+01-01 15:05:47.444 W/monodroid-assembly( 7801): Timeout while waiting for shared library 'libandroid.so' to load.
+01-01 15:05:50.447 W/monodroid-assembly( 7801): Timeout while waiting for shared library 'android' to load.
+01-01 15:05:50.447 W/monodroid-assembly( 7801): Shared library 'android' not loaded, p/invoke 'ANativeWindow_fromSurface' may fail
+01-01 15:05:50.562 I/erbarsch.dexhub( 7801): Explicit concurrent copying GC freed 272(66KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2227KB/4455KB, paused 34us,3us total 3.285ms
+01-01 15:05:50.654 I/AVALONIA( 7801): Surface Changed
+01-01 15:05:51.130 I/ActivityTaskManager(  485): Displayed de.blauerbarsch.dexhub/.MainActivity: +9s17ms
+01-01 15:05:51.150 D/CoreBackPreview(  485): Window{e7d9d3c u0 Splash Screen de.blauerbarsch.dexhub EXITING}: Setting back callback null
+01-01 15:05:51.151 W/InputManager-JNI(  485): Input channel object 'e7d9d3c Splash Screen de.blauerbarsch.dexhub (client)' was disposed without first being removed with the input manager!
+01-01 15:05:51.347 I/erbarsch.dexhub( 7801): Explicit concurrent copying GC freed 501(93KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2214KB/4428KB, paused 48us,3us total 3.048ms
+01-01 15:05:51.467 I/erbarsch.dexhub( 7801): Explicit concurrent copying GC freed 146(32KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2213KB/4427KB, paused 38us,5us total 4.451ms
+01-01 15:05:51.605 I/erbarsch.dexhub( 7801): Explicit concurrent copying GC freed 147(32KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2213KB/4427KB, paused 13us,3us total 2.877ms
+01-01 15:05:51.799 I/erbarsch.dexhub( 7801): Explicit concurrent copying GC freed 84(31KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2214KB/4428KB, paused 30us,4us total 4.126ms
+01-01 15:05:52.155 I/GoogleInputMethodService( 1447): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=de.blauerbarsch.dexhub fieldId=-1 fieldName=null extras=null}, false)
+01-01 15:05:52.169 D/ProfileInstaller( 7801): Installing profile for de.blauerbarsch.dexhub
+01-01 15:06:03.245 I/ActivityManager(  485): Force stopping de.blauerbarsch.dexhub appid=10174 user=0: from pid 7871
+01-01 15:06:03.246 I/ActivityManager(  485): Killing 7801:de.blauerbarsch.dexhub/u0a174 (adj 0): stop de.blauerbarsch.dexhub due to from pid 7871
+01-01 15:06:03.247 W/ActivityTaskManager(  485): Force removing ActivityRecord{67fcd0e u0 de.blauerbarsch.dexhub/.MainActivity} t18 f}}: app died, no saved state
+01-01 15:06:03.249 W/InputManager-JNI(  485): Input channel object '6be1491 de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity (client)' was disposed without first being removed with the input manager!
+01-01 15:06:03.256 D/CarrierSvcBindHelper(  984): onHandleForceStop: [de.blauerbarsch.dexhub]
+01-01 15:06:03.306 I/ActivityTaskManager(  485): START u0 {flg=0x10000000 cmp=de.blauerbarsch.dexhub/.MainActivity (has extras)} from uid 2000
+01-01 15:06:03.324 W/ActivityManager(  485): ProcessRecord{c8dee41 0:de.blauerbarsch.dexhub/u0a174} is attached to a previous process 7801
+01-01 15:06:03.336 D/CoreBackPreview(  485): Window{d1d41f2 u0 Splash Screen de.blauerbarsch.dexhub}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c4b7ff9, mPriority=0}
+01-01 15:06:03.337 W/ActivityManager(  485): ProcessRecord{c8dee41 0:de.blauerbarsch.dexhub/u0a174} is attached to a previous process 7801
+01-01 15:06:03.337 W/ActivityManager(  485): ProcessRecord{c8dee41 0:de.blauerbarsch.dexhub/u0a174} is attached to a previous process 7801
+01-01 15:06:03.338 V/ActivityManager(  485): Got obituary of 7801:de.blauerbarsch.dexhub
+01-01 15:06:03.339 W/InputMethodManagerService(  485): Got RemoteException sending setActive(false) notification to pid 7801 uid 10174
+01-01 15:06:03.348 I/ActivityManager(  485): Start proc 7884:de.blauerbarsch.dexhub/u0a174 for next-top-activity {de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity}
+01-01 15:06:03.358 I/erbarsch.dexhub( 7884): Using CollectorTypeCC GC.
+01-01 15:06:03.363 W/erbarsch.dexhub( 7884): Unexpected CPU variant for x86: x86_64.
+01-01 15:06:03.363 W/erbarsch.dexhub( 7884): Known variants: atom, sandybridge, silvermont, kabylake, default
+01-01 15:06:03.389 D/nativeloader( 7884): Configuring classloader-namespace for other apk /data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/lib/x86_64:/data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/de.blauerbarsch.dexhub
+01-01 15:06:03.393 V/GraphicsEnvironment( 7884): ANGLE Developer option for 'de.blauerbarsch.dexhub' set to: 'default'
+01-01 15:06:03.394 V/GraphicsEnvironment( 7884): ANGLE GameManagerService for de.blauerbarsch.dexhub: false
+01-01 15:06:03.444 D/DOTNET  ( 7884): AndroidCryptoNative_InitLibraryOnLoad: jint AndroidCryptoNative_InitLibraryOnLoad(JavaVM *, void *) in /__w/1/s/src/runtime/src/native/libs/System.Security.Cryptography.Native.Android/pal_jni.c
+01-01 15:06:03.444 D/DOTNET  ( 7884): GetOptionalClassGRef: optional class com/android/org/conscrypt/OpenSSLEngineImpl was not found
+01-01 15:06:04.057 I/erbarsch.dexhub( 7884): Explicit concurrent copying GC freed 4810(438KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 1996KB/3993KB, paused 21us,3us total 2.390ms
+01-01 15:06:05.042 D/CoreBackPreview(  485): Window{44b91dd u0 de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@473dc23, mPriority=0}
+01-01 15:06:05.070 I/erbarsch.dexhub( 7884): Explicit concurrent copying GC freed 2042(247KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2218KB/4436KB, paused 109us,3us total 3.228ms
+01-01 15:06:05.450 I/AVALONIA( 7884): Surface Created
+01-01 15:06:08.559 W/monodroid-assembly( 7884): Timeout while waiting for shared library 'libandroid.so' to load.
+01-01 15:06:11.566 W/monodroid-assembly( 7884): Timeout while waiting for shared library 'android' to load.
+01-01 15:06:11.566 W/monodroid-assembly( 7884): Shared library 'android' not loaded, p/invoke 'ANativeWindow_fromSurface' may fail
+01-01 15:06:11.687 I/erbarsch.dexhub( 7884): Explicit concurrent copying GC freed 252(50KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2232KB/4464KB, paused 282us,3us total 3.252ms
+01-01 15:06:11.785 I/AVALONIA( 7884): Surface Changed
+01-01 15:06:12.475 I/ActivityTaskManager(  485): Displayed de.blauerbarsch.dexhub/.MainActivity: +9s167ms
+01-01 15:06:12.498 D/CoreBackPreview(  485): Window{d1d41f2 u0 Splash Screen de.blauerbarsch.dexhub EXITING}: Setting back callback null
+01-01 15:06:12.499 W/InputManager-JNI(  485): Input channel object 'd1d41f2 Splash Screen de.blauerbarsch.dexhub (client)' was disposed without first being removed with the input manager!
+01-01 15:06:12.522 I/GoogleInputMethodService( 1447): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=de.blauerbarsch.dexhub fieldId=-1 fieldName=null extras=null}, false)
+01-01 15:06:12.531 D/ProfileInstaller( 7884): Installing profile for de.blauerbarsch.dexhub
+01-01 15:06:12.665 E/StatsCompanionService(  485): android.content.pm.PackageManager$NameNotFoundException: com.google.android.trichromelibrary
+01-01 15:06:12.737 I/erbarsch.dexhub( 7884): Explicit concurrent copying GC freed 2549(189KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2714KB/5428KB, paused 29us,4us total 4.308ms
+01-01 15:06:12.910 I/erbarsch.dexhub( 7884): Explicit concurrent copying GC freed 306(35KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2726KB/5452KB, paused 31us,5us total 23.679ms
+01-01 15:06:13.138 I/erbarsch.dexhub( 7884): Explicit concurrent copying GC freed 220(47KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2711KB/5422KB, paused 61us,4us total 5.931ms
+01-01 15:06:13.274 W/BcSmartspaceView( 1018): java.lang.SecurityException: No access to content://settings/secure/doze_always_on: Neither user 10153 nor current process has android.permission.INTERACT_ACROSS_USERS_FULL.
+01-01 15:06:13.274 W/BcSmartspaceView( 1018): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3011)
+01-01 15:06:13.274 W/BcSmartspaceView( 1018): 	at android.os.Parcel.createException(Parcel.java:2995)
+01-01 15:06:13.274 W/BcSmartspaceView( 1018): 	at android.os.Parcel.readException(Parcel.java:2978)
+01-01 15:06:13.274 W/BcSmartspaceView( 1018): 	at android.os.Parcel.readException(Parcel.java:2920)
+01-01 15:06:13.274 W/BcSmartspaceView( 1018): Caused by: android.os.RemoteException: Remote stack trace:
+01-01 15:06:13.637 I/erbarsch.dexhub( 7884): Explicit concurrent copying GC freed 536(64KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2710KB/5420KB, paused 30us,4us total 9.908ms
+01-01 15:06:19.911 W/TapAndPay( 6284): java.lang.NullPointerException: NfcAdapter is null
+01-01 15:06:20.006 W/GLSUser ( 6284): [AppCertManager] Exception while requesting key: 
+01-01 15:06:20.006 W/GLSUser ( 6284): java.util.concurrent.ExecutionException: avvw: Parse Proto Exception.
+01-01 15:06:20.006 W/GLSUser ( 6284): Caused by: avvw: Parse Proto Exception.
+01-01 15:06:24.595 I/ActivityManager(  485): Force stopping de.blauerbarsch.dexhub appid=10174 user=0: from pid 7963
+01-01 15:06:24.596 I/ActivityManager(  485): Killing 7884:de.blauerbarsch.dexhub/u0a174 (adj 0): stop de.blauerbarsch.dexhub due to from pid 7963
+01-01 15:06:24.597 W/ActivityTaskManager(  485): Force removing ActivityRecord{99659c1 u0 de.blauerbarsch.dexhub/.MainActivity} t19 f}}: app died, no saved state
+01-01 15:06:24.599 W/InputManager-JNI(  485): Input channel object '44b91dd de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity (client)' was disposed without first being removed with the input manager!
+01-01 15:06:24.606 D/CarrierSvcBindHelper(  984): onHandleForceStop: [de.blauerbarsch.dexhub]
+01-01 15:06:24.659 I/ActivityTaskManager(  485): START u0 {flg=0x10000000 cmp=de.blauerbarsch.dexhub/.MainActivity (has extras)} from uid 2000
+01-01 15:06:24.668 W/ActivityManager(  485): ProcessRecord{b785954 0:de.blauerbarsch.dexhub/u0a174} is attached to a previous process 7884
+01-01 15:06:24.676 W/ActivityManager(  485): ProcessRecord{b785954 0:de.blauerbarsch.dexhub/u0a174} is attached to a previous process 7884
+01-01 15:06:24.676 W/ActivityManager(  485): ProcessRecord{b785954 0:de.blauerbarsch.dexhub/u0a174} is attached to a previous process 7884
+01-01 15:06:24.680 D/CoreBackPreview(  485): Window{bad25d0 u0 Splash Screen de.blauerbarsch.dexhub}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6c4a3ef, mPriority=0}
+01-01 15:06:24.703 V/ActivityManager(  485): Got obituary of 7884:de.blauerbarsch.dexhub
+01-01 15:06:24.712 I/ActivityManager(  485): Start proc 7977:de.blauerbarsch.dexhub/u0a174 for next-top-activity {de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity}
+01-01 15:06:24.718 I/erbarsch.dexhub( 7977): Using CollectorTypeCC GC.
+01-01 15:06:24.719 W/erbarsch.dexhub( 7977): Unexpected CPU variant for x86: x86_64.
+01-01 15:06:24.719 W/erbarsch.dexhub( 7977): Known variants: atom, sandybridge, silvermont, kabylake, default
+01-01 15:06:24.741 D/nativeloader( 7977): Configuring classloader-namespace for other apk /data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/lib/x86_64:/data/app/~~i2oO3O1E4I9vA3fR1dtycQ==/de.blauerbarsch.dexhub-uuiELLqqFee3sY2hzgCPlQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/de.blauerbarsch.dexhub
+01-01 15:06:24.744 V/GraphicsEnvironment( 7977): ANGLE Developer option for 'de.blauerbarsch.dexhub' set to: 'default'
+01-01 15:06:24.744 V/GraphicsEnvironment( 7977): ANGLE GameManagerService for de.blauerbarsch.dexhub: false
+01-01 15:06:24.778 W/A       ( 1663): DiscoverPrecheckException(precheckFailureReason=com.google.android.apps.search.googleapp.discover.w.a.c@42169bb)
+01-01 15:06:24.828 D/DOTNET  ( 7977): AndroidCryptoNative_InitLibraryOnLoad: jint AndroidCryptoNative_InitLibraryOnLoad(JavaVM *, void *) in /__w/1/s/src/runtime/src/native/libs/System.Security.Cryptography.Native.Android/pal_jni.c
+01-01 15:06:24.829 D/DOTNET  ( 7977): GetOptionalClassGRef: optional class com/android/org/conscrypt/OpenSSLEngineImpl was not found
+01-01 15:06:25.435 I/erbarsch.dexhub( 7977): Explicit concurrent copying GC freed 4811(438KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2028KB/4056KB, paused 77us,3us total 2.827ms
+01-01 15:06:26.404 D/CoreBackPreview(  485): Window{bed4392 u0 de.blauerbarsch.dexhub/de.blauerbarsch.dexhub.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@936a160, mPriority=0}
+01-01 15:06:26.498 I/erbarsch.dexhub( 7977): Explicit concurrent copying GC freed 2039(247KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2218KB/4436KB, paused 978us,3us total 4.256ms
+01-01 15:06:26.810 I/AVALONIA( 7977): Surface Created
+01-01 15:06:29.911 W/monodroid-assembly( 7977): Timeout while waiting for shared library 'libandroid.so' to load.
+01-01 15:06:32.916 W/monodroid-assembly( 7977): Timeout while waiting for shared library 'android' to load.
+01-01 15:06:32.916 W/monodroid-assembly( 7977): Shared library 'android' not loaded, p/invoke 'ANativeWindow_fromSurface' may fail
+01-01 15:06:33.033 I/erbarsch.dexhub( 7977): Explicit concurrent copying GC freed 234(66KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2216KB/4432KB, paused 25us,3us total 2.949ms
+01-01 15:06:33.128 I/AVALONIA( 7977): Surface Changed
+01-01 15:06:33.698 I/ActivityTaskManager(  485): Displayed de.blauerbarsch.dexhub/.MainActivity: +9s38ms
+01-01 15:06:33.711 D/CoreBackPreview(  485): Window{bad25d0 u0 Splash Screen de.blauerbarsch.dexhub EXITING}: Setting back callback null
+01-01 15:06:33.711 W/InputManager-JNI(  485): Input channel object 'bad25d0 Splash Screen de.blauerbarsch.dexhub (client)' was disposed without first being removed with the input manager!
+01-01 15:06:33.735 I/GoogleInputMethodService( 1447): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=de.blauerbarsch.dexhub fieldId=-1 fieldName=null extras=null}, false)
+01-01 15:06:33.737 D/ProfileInstaller( 7977): Installing profile for de.blauerbarsch.dexhub
+01-01 15:06:33.953 I/erbarsch.dexhub( 7977): Explicit concurrent copying GC freed 2489(221KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2714KB/5429KB, paused 46us,3us total 4.359ms
+01-01 15:06:34.081 I/erbarsch.dexhub( 7977): Explicit concurrent copying GC freed 261(35KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2711KB/5422KB, paused 39us,13us total 6.461ms
+01-01 15:06:34.244 I/erbarsch.dexhub( 7977): Explicit concurrent copying GC freed 184(32KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2711KB/5422KB, paused 25us,4us total 4.351ms
+01-01 15:06:34.385 I/erbarsch.dexhub( 7977): Explicit concurrent copying GC freed 104(64KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2710KB/5420KB, paused 11us,3us total 3.724ms
+01-01 15:06:34.488 I/erbarsch.dexhub( 7977): Explicit concurrent copying GC freed 117(32KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2710KB/5420KB, paused 29us,3us total 3.783ms
+01-01 15:06:39.744 I/erbarsch.dexhub( 7977): Explicit concurrent copying GC freed 6113(244KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2722KB/5444KB, paused 31us,5us total 4.973ms
