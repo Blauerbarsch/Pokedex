@@ -46,6 +46,7 @@ public sealed class PictureAndRewindTests
     [InlineData("dolphin_efb_scale", "x1 (640 x 528)|x2 (1280 x 1056)|x3 (1920 x 1584)", 2, "x2 (1280 x 1056)")]
     [InlineData("citra_resolution_factor", "1x (Native)|2x|3x|4x", 6, "4x")]
     [InlineData("melonds_render_mode", "software|opengl", 2, "opengl")]
+    [InlineData("melonds_render_mode", "software|opengl|compute", 2, "compute")]
     [InlineData("melonds_render_mode", "software|opengl", 1, null)]
     [InlineData("melonds_opengl_resolution", "1|2|3|4", 0, null)]
     [InlineData("citra_layout", "1|2", 2, null)]

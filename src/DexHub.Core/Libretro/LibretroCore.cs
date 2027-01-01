@@ -647,11 +647,26 @@ public sealed unsafe class LibretroCore : IDisposable
             var values = options.Split('|').Select(o => o.Trim()).Where(o => o.Length > 0).ToArray();
             var defaultValue = values.Length > 0 ? values[0] : "";
             _variables[key] = OptionOverrides.GetValueOrDefault(key, InternalResolution.Choose(key, values, _internalScale) ?? defaultValue);
+            if (key == InternalResolution.DsRenderer && _variables[key] == InternalResolution.DsCompute && !SupportsOpenGl(4, 3))
+            {
+                // Sonst bräche der Core den Spielstart ab
+                Console.WriteLine("[DexHub] Diese Grafikkarte kann kein OpenGL 4.3, DS zeichnet mit „opengl“ statt „compute“");
+                _variables[key] = InternalResolution.DsOpenGl;
+                OptionOverrides.Remove(key);
+            }
 
             var description = semicolon >= 0 ? desc[..semicolon].Trim() : key;
             _optionDefinitions.RemoveAll(d => d.Key == key);
             _optionDefinitions.Add(new CoreOptionDefinition(key, description, values));
         }
+    }
+
+    /// <summary>Probiert es mit einem kurz angelegten Kontext aus, denn vor dem Laden des Spiels gibt es noch keinen.</summary>
+    private static bool SupportsOpenGl(int major, int minor)
+    {
+        if (GlContextFactory.Create is null) return false;
+        using var probe = GlContextFactory.Create();
+        return probe.Create(major, minor, coreProfile: true, debug: false);
     }
 
     private bool GetVariable(RetroVariable* v)

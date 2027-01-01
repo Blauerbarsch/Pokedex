@@ -9,7 +9,8 @@ namespace DexHub.Core.Libretro;
 public static partial class InternalResolution
 {
     private const string N64 = "mupen64plus-43screensize", GameCube = "dolphin_efb_scale", N3ds = "citra_resolution_factor",
-        DsScale = "melonds_opengl_resolution", DsRenderer = "melonds_render_mode";
+        DsScale = "melonds_opengl_resolution";
+    public const string DsRenderer = "melonds_render_mode", DsCompute = "compute", DsOpenGl = "opengl";
 
     public static readonly string[] Keys = [N64, GameCube, N3ds, DsScale, DsRenderer];
 
@@ -21,8 +22,9 @@ public static partial class InternalResolution
     public static string? Choose(string key, IReadOnlyList<string> values, int scale)
     {
         if (scale <= 0 || !Keys.Contains(key)) return null;
-        // DS: nur der OpenGL-Zeichner kann höher auflösen; das Original rechnet weiter der Prozessor
-        if (key == DsRenderer) return scale > 1 ? values.FirstOrDefault(v => v == "opengl") : null;
+        // DS: nur die Grafikkarte kann höher auflösen; das Original rechnet weiter der Prozessor. „opengl“ lässt an
+        // schrägen Kanten Lücken zwischen Bodenstücken (schwarze Punkte), „compute“ nicht, braucht aber OpenGL 4.3
+        if (key == DsRenderer) return scale > 1 ? values.Contains(DsCompute) ? DsCompute : values.FirstOrDefault(v => v == DsOpenGl) : null;
 
         return values
             .Select(v => (Value: v, Factor: FactorOf(key, v)))
