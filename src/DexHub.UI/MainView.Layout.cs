@@ -46,13 +46,17 @@ public partial class MainView
         Grid.SetRow(LibraryButtons, compact ? 1 : 0);
         Grid.SetColumn(LibraryButtons, compact ? 0 : 1);
         LibraryButtons.Margin = compact ? new Thickness(0, 8, 0, 0) : default;
-        // Einstellungen „Ton & Spielen“: schmalere Beschriftung, Auswahlfelder über die Restbreite
-        SoundGrid.ColumnDefinitions = new ColumnDefinitions(compact ? "112,*" : "180,*");
-        SoundGrid.RowDefinitions = new RowDefinitions(compact ? "48,48,48,Auto" : "44,44,44,44");
+        // Einstellungen: ohne Abschnitts-Überschriften sagt „Allgemein“ nichts aus; Beschriftungen über die Felder legen
+        GeneralTab.Header = GeneralTitle.Text = compact ? "Einstellungen" : "Allgemein";
+        SoundGrid.ColumnDefinitions = new ColumnDefinitions(compact ? "112,*" : "200,*");
+        Grid.SetRow(FastForwardModeBox, compact ? 1 : 0);
+        Grid.SetColumn(FastForwardModeBox, compact ? 0 : 1);
+        Grid.SetColumnSpan(FastForwardModeBox, compact ? 2 : 1);
+        FastForwardModeBox.Margin = compact ? new Thickness(0, 8, 0, 0) : new Thickness(8, 0, 0, 0);
         VolumeSlider.Width = compact ? 140 : 260;
-        FastForwardBox.Width = compact ? double.NaN : 160;
-        FastForwardModeBox.Width = compact ? double.NaN : 320;
-        FastForwardBox.HorizontalAlignment = FastForwardModeBox.HorizontalAlignment = compact ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        BuildBackupSettings();
+        BuildVideoPanel();
+        BuildControlsPanel();
 
         PlayFreshButton.Content = compact ? "Neu starten" : "Ohne Fortsetzen starten";
 

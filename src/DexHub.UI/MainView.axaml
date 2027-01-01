@@ -230,15 +230,97 @@
         </DockPanel>
       </TabItem>
       <TabItem Classes="group" IsEnabled="False" Header="EINSTELLUNGEN" />
-      <!-- ============ Steuerung (wird im Code aufgebaut) ============ -->
-      <TabItem Header="Steuerung" Tag="🕹️">
+      <!-- ============ Allgemein (auf schmalen Bildschirmen „Einstellungen“) ============ -->
+      <TabItem x:Name="GeneralTab" Header="Allgemein" Tag="⚙️">
         <DockPanel>
           <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="0,0,0,16">
-            <TextBlock Classes="h1" Text="Steuerung" />
-            <TextBlock Classes="muted" Text="Tastatur und Controller belegen, Hotkeys festlegen." TextWrapping="Wrap" />
+            <TextBlock x:Name="GeneralTitle" Classes="h1" Text="Allgemein" />
+            <TextBlock Classes="muted" Text="Ordner, Ton, Sicherungen und Updates." TextWrapping="Wrap" />
           </StackPanel>
         <ScrollViewer>
-          <StackPanel x:Name="ControlsPanel" Spacing="10" Margin="0,12,12,12" MaxWidth="820" HorizontalAlignment="Left" />
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" MaxWidth="820" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="12" Margin="0,0,12,12">
+
+              <Border Classes="card">
+                <StackPanel Spacing="10">
+                  <TextBlock Classes="h2" Text="Spiele" />
+                  <StackPanel x:Name="RomFolderRow" Spacing="6">
+                    <TextBlock Text="ROM-Ordner" />
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBox x:Name="RomFolderBox" KeyDown="OnRomFolderKeyDown" LostFocus="OnRomFolderLostFocus" />
+                      <Button Grid.Column="1" Content="Ordner wählen…" Margin="8,0,0,0" Click="OnBrowseRomFolderClick" />
+                    </Grid>
+                  </StackPanel>
+                  <CheckBox x:Name="ShowAllGamesBox" IsCheckedChanged="OnShowAllGamesChanged">
+                    <TextBlock Text="Auch Spiele ohne Pokémon anzeigen (ohne Pokédex und Spielstand-Auswertung)" TextWrapping="Wrap" />
+                  </CheckBox>
+                </StackPanel>
+              </Border>
+
+              <Border Classes="card">
+                <StackPanel Spacing="10">
+                  <TextBlock Classes="h2" Text="Beim Spielen" />
+                  <Grid x:Name="SoundGrid" ColumnDefinitions="200,*" RowDefinitions="Auto,Auto">
+                    <TextBlock Text="Lautstärke" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                      <Slider x:Name="VolumeSlider" Minimum="0" Maximum="100" Width="260"
+                              ValueChanged="OnVolumeChanged" />
+                      <TextBlock x:Name="VolumeText" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Text="Schnellvorlauf" VerticalAlignment="Center" />
+                    <Grid x:Name="FastForwardGrid" Grid.Row="1" Grid.Column="1" ColumnDefinitions="130,*" RowDefinitions="Auto,Auto">
+                      <ComboBox x:Name="FastForwardBox" HorizontalAlignment="Stretch" SelectionChanged="OnFastForwardChanged">
+                        <ComboBoxItem>2-fach</ComboBoxItem>
+                        <ComboBoxItem>3-fach</ComboBoxItem>
+                        <ComboBoxItem>4-fach</ComboBoxItem>
+                        <ComboBoxItem>8-fach</ComboBoxItem>
+                        <ComboBoxItem>Unbegrenzt</ComboBoxItem>
+                      </ComboBox>
+                      <ComboBox Grid.Column="1" x:Name="FastForwardModeBox" Margin="8,0,0,0" HorizontalAlignment="Left"
+                                SelectionChanged="OnFastForwardModeChanged">
+                        <ComboBoxItem>Taste gedrückt halten</ComboBoxItem>
+                        <ComboBoxItem>Taste schaltet an und aus</ComboBoxItem>
+                      </ComboBox>
+                    </Grid>
+                  </Grid>
+                  <CheckBox x:Name="AutoResumeBox" IsCheckedChanged="OnAutoResumeChanged">
+                    <TextBlock Text="Beim nächsten Start an derselben Stelle weiterspielen" TextWrapping="Wrap" />
+                  </CheckBox>
+                </StackPanel>
+              </Border>
+
+              <Border Classes="card">
+                <StackPanel Spacing="10">
+                  <TextBlock Classes="h2" Text="Automatische Sicherung" />
+                  <StackPanel x:Name="BackupSettingsPanel" Spacing="10" />
+                </StackPanel>
+              </Border>
+
+              <Border x:Name="UpdatesCard" Classes="card">
+                <StackPanel Spacing="10">
+                  <TextBlock Classes="h2" Text="Updates" />
+                  <TextBlock x:Name="VersionText" TextWrapping="Wrap" />
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Nach Updates suchen" Click="OnCheckUpdatesClick" />
+                    <Button x:Name="InstallUpdateButton" Content="Update installieren" Classes="primary"
+                            IsVisible="False" Click="OnUpdateClick" />
+                  </StackPanel>
+                  <TextBlock x:Name="UpdateStatusText" TextWrapping="Wrap" Opacity="0.8" />
+                </StackPanel>
+              </Border>
+
+              <Expander Header="Ordner und Emulatoren" HorizontalAlignment="Stretch">
+                <StackPanel Spacing="14">
+                  <StackPanel x:Name="FoldersPanel" Spacing="10" />
+                  <StackPanel x:Name="CoreStatusPanel" Spacing="4" />
+                </StackPanel>
+              </Expander>
+
+            </StackPanel>
+          </Grid>
         </ScrollViewer>
         </DockPanel>
       </TabItem>
@@ -247,93 +329,32 @@
         <DockPanel>
           <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="0,0,0,16">
             <TextBlock Classes="h1" Text="Bild" />
-            <TextBlock Classes="muted" Text="Skalierung, Effekte und Bildschirm-Anordnung pro Konsole." TextWrapping="Wrap" />
+            <TextBlock Classes="muted" Text="Jede Konsole hat eigene Bild-Einstellungen. Änderungen wirken sofort, auch im laufenden Spiel." TextWrapping="Wrap" />
           </StackPanel>
         <ScrollViewer>
-          <StackPanel x:Name="VideoPanel" Spacing="8" Margin="0,12,12,12" MaxWidth="900" HorizontalAlignment="Left" />
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" MaxWidth="820" />
+            </Grid.ColumnDefinitions>
+            <StackPanel x:Name="VideoPanel" Spacing="12" Margin="0,0,12,12" />
+          </Grid>
         </ScrollViewer>
         </DockPanel>
       </TabItem>
-      <!-- ============ Einstellungen ============ -->
-      <TabItem Header="Einstellungen" Tag="⚙️">
+      <!-- ============ Steuerung (wird im Code aufgebaut) ============ -->
+      <TabItem Header="Steuerung" Tag="🕹️">
         <DockPanel>
           <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="0,0,0,16">
-            <TextBlock Classes="h1" Text="Einstellungen" />
-            <TextBlock Classes="muted" Text="Ordner, Ton, Updates und Sicherungen." TextWrapping="Wrap" />
+            <TextBlock Classes="h1" Text="Steuerung" />
+            <TextBlock Classes="muted" Text="Auf eine Belegung klicken und die neue Taste drücken. Esc bricht ab, ✕ löscht. Gilt sofort, auch im laufenden Spiel." TextWrapping="Wrap" />
           </StackPanel>
         <ScrollViewer>
-          <StackPanel Spacing="8" Margin="0,12,12,12" MaxWidth="900" HorizontalAlignment="Left">
-
-            <Expander Header="Bibliothek" IsExpanded="True" HorizontalAlignment="Stretch">
-              <StackPanel Spacing="8">
-                <TextBlock Text="ROM-Ordner" FontWeight="SemiBold" />
-                <Grid x:Name="RomFolderRow" ColumnDefinitions="*,Auto,Auto">
-                  <TextBox x:Name="RomFolderBox" />
-                  <Button Grid.Column="1" Content="…" Margin="6,0,0,0" Click="OnBrowseRomFolderClick" />
-                  <Button Grid.Column="2" Content="Speichern" Classes="primary" Margin="6,0,0,0" Click="OnSaveSettingsClick" />
-                </Grid>
-                <CheckBox x:Name="ShowAllGamesBox" IsCheckedChanged="OnShowAllGamesChanged"
-                          Content="Auch Spiele ohne Pokémon anzeigen (z. B. Zelda, Mario – spielbar, aber ohne Pokédex &amp; Co.)" />
-              </StackPanel>
-            </Expander>
-
-            <Expander Header="Ton &amp; Spielen" IsExpanded="True" HorizontalAlignment="Stretch">
-              <Grid x:Name="SoundGrid" ColumnDefinitions="180,*" RowDefinitions="44,44,44,44">
-                <TextBlock Text="Lautstärke" VerticalAlignment="Center" />
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
-                  <Slider x:Name="VolumeSlider" Minimum="0" Maximum="100" Width="260"
-                          ValueChanged="OnVolumeChanged" />
-                  <TextBlock x:Name="VolumeText" VerticalAlignment="Center" />
-                </StackPanel>
-
-                <TextBlock Grid.Row="1" Text="Schnellvorlauf" VerticalAlignment="Center" />
-                <ComboBox Grid.Row="1" Grid.Column="1" x:Name="FastForwardBox" Width="160"
-                          SelectionChanged="OnFastForwardChanged">
-                  <ComboBoxItem>2-fach</ComboBoxItem>
-                  <ComboBoxItem>3-fach</ComboBoxItem>
-                  <ComboBoxItem>4-fach</ComboBoxItem>
-                  <ComboBoxItem>8-fach</ComboBoxItem>
-                  <ComboBoxItem>Unbegrenzt</ComboBoxItem>
-                </ComboBox>
-
-                <TextBlock Grid.Row="2" Text="Vorspul-Modus" VerticalAlignment="Center" />
-                <ComboBox Grid.Row="2" Grid.Column="1" x:Name="FastForwardModeBox" Width="320"
-                          SelectionChanged="OnFastForwardModeChanged">
-                  <ComboBoxItem>Halten (läuft, solange gedrückt)</ComboBoxItem>
-                  <ComboBoxItem>Umschalten (Druck an, Druck aus)</ComboBoxItem>
-                </ComboBox>
-
-                <TextBlock Grid.Row="3" Text="Fortsetzen" VerticalAlignment="Center" />
-                <CheckBox Grid.Row="3" Grid.Column="1" x:Name="AutoResumeBox"
-                          Content="Beim Schließen automatisch sichern und beim nächsten Start dort weitermachen"
-                          IsCheckedChanged="OnAutoResumeChanged" />
-              </Grid>
-            </Expander>
-
-            <Expander x:Name="UpdatesExpander" Header="Updates" HorizontalAlignment="Stretch">
-              <StackPanel Spacing="8">
-                <TextBlock x:Name="VersionText" />
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                  <Button Content="Nach Updates suchen" Click="OnCheckUpdatesClick" />
-                  <Button x:Name="InstallUpdateButton" Content="Update installieren" Classes="primary"
-                          IsVisible="False" Click="OnUpdateClick" />
-                </StackPanel>
-                <TextBlock x:Name="UpdateStatusText" TextWrapping="Wrap" Opacity="0.8" />
-              </StackPanel>
-            </Expander>
-
-            <Expander Header="Automatische Sicherung" HorizontalAlignment="Stretch">
-              <StackPanel x:Name="BackupSettingsPanel" Spacing="8" />
-            </Expander>
-
-            <Expander Header="Emulatoren &amp; Ordner" HorizontalAlignment="Stretch">
-              <StackPanel Spacing="8">
-                <TextBlock x:Name="CoreStatusText" TextWrapping="Wrap" FontFamily="Consolas,Menlo,monospace" />
-                <TextBlock x:Name="FoldersText" TextWrapping="Wrap" Opacity="0.8" />
-              </StackPanel>
-            </Expander>
-
-          </StackPanel>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" MaxWidth="820" />
+            </Grid.ColumnDefinitions>
+            <StackPanel x:Name="ControlsPanel" Spacing="12" Margin="0,0,12,12" />
+          </Grid>
         </ScrollViewer>
         </DockPanel>
       </TabItem>
